@@ -1,0 +1,63 @@
+
+```{r}
+#| label: fig-barplot-npip
+#| cache: true
+#| cache.comments: false
+#| fig-cap: "Number of PIPHFrEFs"
+
+rsdata %>%
+  mutate(npip_fac = factor(if_else(npip > 5, 5, npip),
+    levels = 0:5,
+    labels = c(paste(0:4), "\u22655")
+  )) %>%
+  count(npip_fac, .drop = F) %>%
+  mutate(np = paste0(n, "\n(", fn(n / sum(n) * 100, 0), "%)")) %>%
+  ggplot(aes(x = npip_fac, y = n)) +
+  geom_bar(stat = "identity", fill = c(cols[3], cols[1], cols[1], cols[1], cols[1], cols[1])) +
+  scale_y_continuous(limits = c(0, 40000)) +
+  theme_classic() +
+  theme(
+    text = element_text(size = 20)
+  ) +
+  labs(x = "Number of PIPHFrEFs", y = "Count") +
+  geom_text(aes(label = np), nudge_y = 3000, size = 5)
+```
+
+```{r}
+#| label: fig-barplot-typepip
+#| cache: true
+#| cache.comments: false
+#| fig-cap: "Type of PIPHFrEF (a person can occur > 1 once in the figure, the % will therfore not sum to 100)"
+
+
+asnumsum <- function(x) {
+  x <- if_else(x == "Yes", 1, 0)
+  y <- sum(x)
+}
+
+rsdata %>%
+  summarise(across(metalm$Variable, asnumsum)) %>%
+  pivot_longer(cols = everything()) %>%
+  mutate(
+    name_fac = str_remove_all(name, "sos_lm_"),
+    name_fac = fct_inorder(case_when(
+      name_fac == "AmphotericinB" ~ "Amphotericin B",
+      name_fac == "Class_I_III_AAD" ~ "Class I & III AAD",
+      name_fac == "Systemicsteroids" ~ "Systemic steroids",
+      name_fac == "TNFai" ~ "TNF-a inhibitors",
+      TRUE ~ name_fac
+    )),
+    np = paste0(value, " (", fn(value / nrow(rsdata) * 100, 0), "%)"),
+    np = if_else(value < 10, "<10", np)
+  ) %>%
+  ggplot(aes(x = name_fac, y = value)) +
+  geom_bar(stat = "identity", fill = cols[2]) +
+  scale_y_continuous(limits = c(0, 30000)) +
+  theme_classic() +
+  theme(
+    text = element_text(size = 20),
+    axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
+  ) +
+  labs(x = "Type of PIPHFrEF", y = "Count") +
+  geom_text(aes(label = np), nudge_y = 1000, size = 5, angle = 90, hjust = 0)
+```
