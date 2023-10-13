@@ -185,7 +185,9 @@ tab <- tab %>%
     # so no probs
     Variable = sanitize_text(Variable),
     Variable = paste0(Variable, footnote),
-    Variable = str_replace_all(Variable, fixed("²"), "\\textsuperscript{2}")
+    Variable = str_replace_all(Variable, fixed("²"), "\\textsuperscript{2}"), 
+    Variable = str_replace_all(Variable, fixed("$>$="), "$\\geq$"), 
+    Variable = str_replace_all(Variable, fixed("$<$="), "$\\leq$")
   ) %>%
   select(Variable, pmis:p)
 
