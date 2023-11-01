@@ -29,28 +29,22 @@ rsdata %>%
 #| cache.comments: false
 #| fig-cap: "Type of PIPHFrEF (a person can occur > 1 once in the figure, the % will therfore not sum to 100)"
 
-
 asnumsum <- function(x) {
   x <- if_else(x == "Yes", 1, 0)
   y <- sum(x)
 }
 
-rsdata %>%
-  summarise(across(metalm$Variable, asnumsum)) %>%
-  pivot_longer(cols = everything()) %>%
+p <- rsdata %>%
+  summarise(across(pipvars$var, asnumsum)) %>%
+  pivot_longer(cols = everything())
+p <- left_join(p, pipvars, by = c("name" = "var")) %>%
+  arrange(order) %>%
   mutate(
-    name_fac = str_remove_all(name, "sos_lm_"),
-    name_fac = fct_inorder(case_when(
-      name_fac == "AmphotericinB" ~ "Amphotericin B",
-      name_fac == "Class_I_III_AAD" ~ "Class I & III AAD",
-      name_fac == "Systemicsteroids" ~ "Systemic steroids",
-      name_fac == "TNFai" ~ "TNF-a inhibitors",
-      TRUE ~ name_fac
-    )),
+    label = fct_inorder(label),
     np = paste0(value, " (", fn(value / nrow(rsdata) * 100, 0), "%)"),
     np = if_else(value < 10, "<10", np)
   ) %>%
-  ggplot(aes(x = name_fac, y = value)) +
+  ggplot(aes(x = label, y = value)) +
   geom_bar(stat = "identity", fill = cols[2]) +
   scale_y_continuous(limits = c(0, 30000)) +
   theme_classic() +
@@ -60,4 +54,75 @@ rsdata %>%
   ) +
   labs(x = "Type of PIPHFrEF", y = "Count") +
   geom_text(aes(label = np), nudge_y = 1000, size = 5, angle = 90, hjust = 0)
+
+p
+```
+
+
+```{r}
+#| label: fig-timetrend-pip
+#| cache: true
+#| cache.comments: false
+#| fig-cap: "INTERNAL check for PIPHFrEFs over time (the numbers by the line are n)"
+#| fig-subcap: 
+#|   - ""
+#|   - ""
+#|   - ""
+#|   - ""
+#|   - ""
+#|   - ""
+#| layout-ncol: 2
+#| layout-nrow: 3
+
+ppip <- function(pip) {
+  out <- rsdata %>%
+    group_by(shf_indexyear, .drop = FALSE) %>%
+    count(!!sym(pip), .drop = FALSE) %>%
+    mutate(
+      p = n / sum(n) * 100,
+      med = pip
+    ) %>%
+    filter(!!sym(pip) == "Yes") %>%
+    ungroup() %>%
+    select(shf_indexyear, n, p, med)
+  return(out)
+}
+
+datafig <- lapply(pipvars$var,
+  FUN = ppip
+)
+datafig <- bind_rows(datafig)
+datafig <- left_join(datafig, pipvars %>% select(label, var), by = c("med" = "var"))
+
+trendsfunc <- function(medvars) {
+  p <- datafig %>%
+    filter(med %in% medvars) %>%
+    ggplot(aes(x = shf_indexyear, y = p, colour = label)) +
+    geom_line(aes(col = label), linewidth = 0.5) +
+    geom_point(aes(col = label), size = 1.5) +
+    scale_color_manual(values = cols) +
+    theme_classic() +
+    theme(
+      legend.position = "bottom",
+      legend.box = "vertical",
+      legend.title = element_blank(),
+      panel.grid.major.y = element_line(
+        color = "grey",
+        linewidth = 0.5,
+        linetype = 1
+      )
+    ) +
+    labs(y = "Proportion (%)", x = "Year") +
+    ggrepel::geom_text_repel(
+      aes(x = shf_indexyear, y = p, label = n),
+      nudge_x = 0, nudge_y = 0
+    )
+  p
+}
+trendsfunc(medvars = pipvars$var[1:4])
+trendsfunc(medvars = pipvars$var[5:8])
+trendsfunc(medvars = pipvars$var[9:12])
+trendsfunc(medvars = pipvars$var[13:16])
+trendsfunc(medvars = pipvars$var[17:20])
+trendsfunc(medvars = pipvars$var[21:22])
 ```

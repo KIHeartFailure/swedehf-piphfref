@@ -14,6 +14,7 @@ tabvars <- c(
 
   # clinical factors and lab measurements
   "shf_durationhf",
+  "shf_ef",
   "shf_nyha",
   "shf_nyha_cat",
   "shf_killip",
@@ -44,10 +45,10 @@ tabvars <- c(
   "shf_statin",
   "shf_bbl",
   "shf_device_cat",
-  "shf_sglt2",
 
   # pip treatments
   "npip",
+  "prev_pip",
   "sos_lm_Itraconazole",
   "sos_lm_AmphotericinB",
   "sos_lm_Pregabalin",
@@ -86,6 +87,11 @@ tabvars <- c(
   "sos_com_copd",
   "sos_com_sleepapnea",
   "sos_com_depression",
+  "sos_com_prostate_hyperplasia_hypertrophy",
+  "sos_com_diabetic_neuropathy",
+  "sos_com_gout",
+  "sos_com_musculoskeletal_pain",
+  "sos_com_autoimmune",
   "sos_com_charlsonci",
   "sos_com_charlsonci_cat",
 
@@ -103,6 +109,7 @@ tabvars <- c(
 tabvars_not_in_mod <- c(
   "shf_age",
   "shf_nyha",
+  "shf_ef",
   "shf_killip",
   "shf_bpsys",
   "shf_bpdia",
@@ -115,8 +122,8 @@ tabvars_not_in_mod <- c(
   "shf_bmi",
   "sos_com_charlsonci",
   "sos_com_charlsonci_cat",
-  "shf_sglt2",
   "npip",
+  "prev_pip",
   "sos_lm_Itraconazole",
   "sos_lm_AmphotericinB",
   "sos_lm_Pregabalin",
@@ -148,13 +155,41 @@ modvars <- tabvars[!(tabvars %in% tabvars_not_in_mod)]
 stratavars <- "shf_location"
 
 outvars <- tibble(
-  var = c("sos_out_hosphf", "sos_out_deathhf", "sos_out_deathcv", "sos_out_death"),
-  time = c("sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_death", "sos_outtime_death"),
-  shortname = c("HFH", "HFD", "CVD", "ACD"),
-  name = c("First HF hospitalization", "HF death", "CV death", "All-cause death"),
-  composite = c(0, 0, 0, 0),
-  rep = c(0, 0, 0, 0),
-  primary = c(0, 0, 0, 0),
-  order = c(1, 2, 3, 4)
+  var = c("sos_out_hosphf", "sos_out_nohosphf", "sos_out_deathhosphf", "sos_out_deathhf", "sos_out_deathcv", "sos_out_death"),
+  time = c("sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_death", "sos_outtime_death"),
+  shortname = c("HFH", "HFH", "HFH/ACD", "HFD", "CVD", "ACD"),
+  name = c("First HF hospitalization", "Total HF hospitalization", "Composite first HF hospitalization and all-cause death", "HF death", "CV death", "All-cause death"),
+  composite = c(F, F, T, F, F, F),
+  rep = c(F, T, F, F, F, F),
+  primary = c(F, F, F, T, F, F),
+  order = c(5, 6, 4, 1, 2, 3)
 ) %>%
   arrange(order)
+
+pipvars <- tibble(
+  name = c(
+    "Itraconazole", "AmphotericinB", "Pregabalin", "Cyclosporine", "Verapamil",
+    "Dronedarone", "Febuxostat", "Propranolol", "Pramipexol", "Lithium",
+    "Alphablockers", "Class_I_III_AAD", "NSAIDs",
+    "Systemicsteroids", "DPP4i", "Glitazones", "Macrolides",
+    "Fluoroquinolones", "Decongestants", "Neuroleptics", "PDEIs", "TNFai"
+  ),
+  label = c(
+    "Itraconazole", "Amphotericin B", "Pregabalin", "Cyclosporine", "Verapamil",
+    "Dronedarone", "Febuxostat", "Propranolol", "Pramipexol", "Lithium",
+    "Alphablockers", "Class I & III AAD", "NSAIDs",
+    "Systemic steroids", "DPP4i", "Glitazones", "Macrolides",
+    "Fluoroquinolones", "Decongestants", "Neuroleptics", "PDEIs", "TNF-a inhibitors"
+  ),
+  atc = c(
+    "J02AC02", "J02AA01", "N03AX16", "L04AD01", "C08DA01", "C01BD07", "M04AA03",
+    "C07AA05", "N04BC05", "N05AN01", "C02CA", "C01B", "M01A",
+    "H02", "A10BH", "A10BG", "J01F", "J01MA", "R01AA", "N05", "C01CE", "L04AB"
+  )
+) %>%
+  mutate(
+    order = 1:n(),
+    var = paste0("sos_lm_", name),
+    ex1 = name %in% c("Neuroleptics"),
+    ex2 = name %in% c("Neuroleptics", "Systemicsteroids")
+  )

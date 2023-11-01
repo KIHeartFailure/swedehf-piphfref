@@ -2,88 +2,167 @@
 #| label: kmfunc
 #| cache: true
 #| cache.comments: false
-kmfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventname, xvar = "pip_cat",
-                   endfollow = global_followup, labposadj = c(-0.06, 0.1)) {
+
+coxvars <- modvars
+coxvars[modvars %in% stratavars] <- paste0("strata(", coxvars[modvars %in% stratavars], ")")
+
+kmfunc <- function(data = rsdata, impdata = imprsdata, repdata = rsdatarep, time, event, eventname, rep, xvar = "pip_cat",
+                   labposadj = c(0.1, -0.1)) {
   levs <- levels(data %>% pull(!!sym(xvar)))
   nlevs <- length(levs)
 
-  # cox results
-  mod <- summary(coxph(formula(paste0("Surv(", time, ",", event, "== 'Yes') ~ ", xvar)),
-    data = data
-  ))
+  if (!rep) {
+    # cox results
+    mod <- summary(coxph(formula(paste0("Surv(", time, ",", event, "== 'Yes') ~ ", xvar)),
+      data = data
+    ))
 
-  cox_crude <- paste0(
-    "Crude HR (95% CI): ",
-    fn(mod$conf.int[, "exp(coef)"], dig = 2),
-    " (", fn(mod$conf.int[, "lower .95"], dig = 2),
-    "-", fn(mod$conf.int[, "upper .95"], dig = 2), ")"
-  )
+    cox_crude <- paste0(
+      "Crude HR (95% CI): ",
+      fn(mod$conf.int[, "exp(coef)"], dig = 2),
+      " (", fn(mod$conf.int[, "lower .95"], dig = 2),
+      "-", fn(mod$conf.int[, "upper .95"], dig = 2), ")"
+    )
 
-  mod <- summary(pool(with(impdata, coxph(formula(paste0(
-    "Surv(", time, ",", event, " == 'Yes') ~ ", xvar, "+", paste(coxvars, collapse = " + ")
-  ))))))
+    mod <- summary(pool(with(impdata, coxph(formula(paste0(
+      "Surv(", time, ",", event, " == 'Yes') ~ ", xvar, "+", paste(coxvars, collapse = " + ")
+    ))))))
 
-  cox_adj <- paste0(
-    "Adjusted HR (95% CI): ",
-    fn(exp(mod$estimate[1:(nlevs - 1)]), dig = 2),
-    " (", fn(exp(mod$estimate[1:(nlevs - 1)] - global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2),
-    "-", fn(exp(mod$estimate[1:(nlevs - 1)] + global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2), ")"
-  )
+    cox_adj <- paste0(
+      "Adjusted HR (95% CI): ",
+      fn(exp(mod$estimate[1:(nlevs - 1)]), dig = 2),
+      " (", fn(exp(mod$estimate[1:(nlevs - 1)] - global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2),
+      "-", fn(exp(mod$estimate[1:(nlevs - 1)] + global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2), ")"
+    )
 
-  cox <- paste0(cox_crude, "\n", cox_adj)
+    cox <- paste0(cox_crude, "\n", cox_adj)
 
-  fit <- survfit(formula(paste0("Surv(", time, ",", event, "== 'Yes') ~ ", xvar)),
-    data = data
-  )
+    fit <- survfit(formula(paste0("Surv(", time, ",", event, "== 'Yes') ~ ", xvar)),
+      data = data
+    )
 
-  s <- summary(fit, times = seq(0, 365 * endfollow, 1), extend = T)
+    s <- summary(fit, times = seq(0, global_followup, 1), extend = T)
 
-  plot_data <- tibble(
-    "time" = s$time,
-    "n.risk" = s$n.risk,
-    "n.event" = s$n.event,
-    "n.censor" = s$n.censor,
-    "estimate" = s$surv,
-    "std.error" = s$std.err,
-    "strata" = s$strata
-  ) %>%
-    mutate(strata = fct_rev(fct_inorder(str_remove_all(strata, paste0(xvar, "=")))))
+    plot_data <- tibble(
+      "time" = s$time,
+      "n.risk" = s$n.risk,
+      "n.event" = s$n.event,
+      "n.censor" = s$n.censor,
+      "estimate" = 1 - s$surv,
+      "stratatmp" = s$strata
+    ) %>%
+      mutate(
+        stratatmp = fct_rev(fct_inorder(str_remove_all(stratatmp, paste0(xvar, "=")))),
+        strata = fct_rev(factor(if_else(stratatmp == "No", global_piplabs[1], global_piplabs[2]), levels = global_piplabs))
+      )
+    ylim <- c(0, 1)
+    ylab <- paste0(eventname, " (%)")
+  }
+
+  if (rep) {
+    ## NB results
+    mod <- summary(glm.nb(formula(paste0(event, " ~ ", xvar, " + offset(log(sos_outtime_death))")),
+      data = data %>% filter(sos_outtime_death > 0)
+    ))
+
+    cox_crude <- paste0(
+      "Crude RR (95% CI): ",
+      fn(exp(mod$coefficients[2:nlevs, 1]), dig = 2),
+      " (", fn(exp(mod$coefficients[2:nlevs, 1] - global_z05 * mod$coefficients[2:nlevs, 2]), dig = 2),
+      "-", fn(exp(mod$coefficients[2:nlevs, 1] + global_z05 * mod$coefficients[2:nlevs, 2]), dig = 2), ")"
+    )
+
+    impdata0 <- miceadds::subset_datlist(impdata, expr_subset = data %>% pull(sos_outtime_death) > 0)
+    mod <- with(impdata0, glm.nb(formula(paste0(
+      event, " ~ ", xvar, " + offset(log(sos_outtime_death)) + ",
+      paste0(modvars, collapse = " + ")
+    ))))
+    mod <- summary(pool(mod))
+
+    cox_adj <- paste0(
+      "Adjusted RR (95% CI): ",
+      fn(exp(mod$estimate[2:nlevs]), dig = 2),
+      " (", fn(exp(mod$estimate[2:nlevs] - global_z05 * mod$std.error[2:nlevs]), dig = 2),
+      "-", fn(exp(mod$estimate[2:nlevs] + global_z05 * mod$std.error[2:nlevs]), dig = 2), ")"
+    )
+
+    cox <- paste0(cox_crude, "\n", cox_adj)
+
+    fit <- mcf(formula(paste0("Recur(sos_outtime, lopnr, sos_out_hosphf == 'Yes') ~ ", xvar)), data = repdata)
+
+    plot_data <- tibble(
+      "time" = fit@MCF$time,
+      "n.risk" = fit@MCF$numRisk,
+      "estimate" = fit@MCF$MCF,
+      "std.error" = fit@MCF$se,
+      "stratatmp" = fit@MCF[[xvar]]
+    ) %>%
+      mutate(strata = fct_rev(factor(if_else(stratatmp == "No", global_piplabs[1], global_piplabs[2]), levels = global_piplabs)))
+    ylim <- c(0, 1.5)
+    ylab <- "Cum mean HFH (/100 pats)"
+  }
 
   annotate_data <- plot_data %>%
-    filter(time == 2 * 365)
+    filter(time <= 2 * 365) %>%
+    group_by(strata) %>%
+    slice(n()) %>%
+    ungroup()
 
-  p <- ggplot(plot_data, aes(x = time / 365.25, y = 1 - estimate, color = strata)) +
+  p <- ggplot(plot_data, aes(x = time / 365, y = estimate, color = strata)) +
     geom_step(aes(linetype = strata), linewidth = 1) +
     scale_color_manual(values = c(cols[1], cols[3])) +
     # scale_x_continuous(breaks = seq(0, endfollow, 1), limits = c(0, endfollow), expand = c(0, 0)) +
     # scale_y_continuous(labels = scales::label_percent(suffix = ""), limits = c(0, 1), expand = c(0, 0)) +
-    scale_x_continuous(breaks = seq(0, endfollow, 1), limits = c(0, endfollow)) +
-    scale_y_continuous(labels = scales::label_percent(suffix = ""), limits = c(0, 1)) +
+    scale_x_continuous(breaks = seq(0, global_followup_years, 1), limits = c(0, global_followup_years)) +
+    scale_y_continuous(labels = scales::label_percent(suffix = ""), limits = ylim) +
     theme_classic() +
     theme(
       text = element_text(size = 20),
       legend.position = "none"
     ) +
-    labs(x = "Follow-up (years)", y = paste0(eventname, " (%)")) +
+    labs(x = "Follow-up (years)", y = ylab) +
     ggrepel::geom_text_repel(
       data = annotate_data,
-      aes(x = time / 365.25, y = (1 - estimate), label = strata),
+      aes(x = time / 365, y = estimate, label = strata),
       nudge_x = 0, nudge_y = labposadj, size = 6, hjust = 0
     ) +
-    annotate("text", x = 0, y = .95, label = cox, hjust = 0, size = 6)
+    annotate("text", x = 0, y = max(ylim) - max(ylim) * 0.05, label = cox, hjust = 0, size = 6)
 
-  # n at risk
-  table_data <- plot_data %>%
-    filter(
-      time %in% c(seq(0, endfollow, 1) * 365)
+  if (!rep) {
+    # n at risk
+    table_data <- plot_data %>%
+      filter(
+        time %in% c(seq(0, global_followup_years, 1) * 365)
+      )
+  }
+  if (rep) {
+    # n at risk
+    # needed for n at risk
+    fitn <- survfit(formula(paste0("Surv(sos_outtime_death, sos_out_death == 'Yes') ~ ", xvar)),
+      data = data
     )
+    sn <- summary(fitn, times = seq(0, global_followup_years * 365, 1), extend = T)
+
+    table_data <- tibble(
+      "time" = sn$time,
+      "n.risk" = sn$n.risk,
+      "stratatmp" = sn$strata
+    ) %>%
+      filter(
+        time %in% c(seq(0, global_followup_years, 1) * 365)
+      ) %>%
+      mutate(
+        stratatmp = fct_rev(fct_inorder(str_remove_all(stratatmp, paste0(xvar, "=")))),
+        strata = fct_rev(factor(if_else(stratatmp == "No", global_piplabs[1], global_piplabs[2]), levels = global_piplabs))
+      )
+  }
 
   t <- ggplot(table_data, aes(y = strata, x = time / 365)) +
     geom_text(aes(label = n.risk), size = 6) +
     # scale_x_continuous(breaks = seq(0, endfollow, 1), limits = c(0, endfollow), expand = c(0, 0)) +
     # scale_y_discrete(expand = c(0, 0)) +
-    scale_x_continuous(breaks = seq(0, endfollow, 1), limits = c(0, endfollow)) +
-    coord_cartesian(xlim = c(0, endfollow), clip = "off") +
+    scale_x_continuous(breaks = seq(0, global_followup_years, 1), limits = c(0, global_followup_years)) +
+    coord_cartesian(xlim = c(0, global_followup_years), clip = "off") +
     labs(subtitle = "No. at risk") +
     theme(
       plot.caption = element_text(size = 20),
@@ -108,35 +187,47 @@ kmfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventname, x
 #| cache: true
 #| cache.comments: false
 #| dependson: kmfunc
-#| fig-cap: "Cumulative incidence curve"
-#| fig-subcap:
-#|   - "HFH"
-#|   - "HFD"
-#|   - "CVD"
-#|   - "ACD"
+#| fig-cap: "Cumulative incidence/Mean cumulative function"
+#| fig-subcap: !expr outvars$name
 #| layout-ncol: 2
-#| layout-nrow: 2
-
+#| layout-nrow: 3
 
 kmfunc(
   time = outvars$time[1],
   event = outvars$var[1],
-  eventname = outvars$shortname[1]
+  eventname = outvars$shortname[1],
+  rep = outvars$rep[1],
+  labposadj = c(0.1, -0.01)
 )
 kmfunc(
   time = outvars$time[2],
   event = outvars$var[2],
-  eventname = outvars$shortname[2], 
-  labposadj = c(-0.02, 0.1)
+  eventname = outvars$shortname[2],
+  rep = outvars$rep[2]
 )
 kmfunc(
   time = outvars$time[3],
   event = outvars$var[3],
-  eventname = outvars$shortname[3]
+  eventname = outvars$shortname[3],
+  rep = outvars$rep[3]
 )
 kmfunc(
   time = outvars$time[4],
   event = outvars$var[4],
-  eventname = outvars$shortname[4]
+  eventname = outvars$shortname[4],
+  rep = outvars$rep[4]
+)
+kmfunc(
+  time = outvars$time[5],
+  event = outvars$var[5],
+  eventname = outvars$shortname[5],
+  rep = outvars$rep[5]
+)
+kmfunc(
+  time = outvars$time[6],
+  event = outvars$var[6],
+  eventname = outvars$shortname[6],
+  rep = outvars$rep[6],
+  labposadj = c(0.2, -0.1)
 )
 ```

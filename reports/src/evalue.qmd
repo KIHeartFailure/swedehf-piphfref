@@ -1,0 +1,29 @@
+```{r}
+#| label: evalue
+#| cache: true
+#| cache.comments: false
+
+time <- outvars$time[1]
+event <- outvars$var[1]
+
+if (!outvars$primary[1]) stop("E-value not for primary outcome")
+
+
+mod <- summary(pool(with(imprsdata, coxph(formula(paste0(
+  "Surv(", time, ",", event, " == 'Yes') ~ pip_cat + ", paste(coxvars, collapse = " + ")
+))))))
+
+hr <- exp(mod$estimate[1])
+lci <- exp(mod$estimate[1] - global_z05 * mod$std.error[1])
+uci <- exp(mod$estimate[1] + global_z05 * mod$std.error[1])
+
+eval <- paste0(paste0(fn(
+  evalue(HR(hr, rare = FALSE),
+    lo = lci,
+    hi = uci,
+  )["E-values", 1:2],
+  dig = 2
+), collapse = " ("), "-)")
+```
+
+The E-value for the primary outcome HF death is `r eval`.

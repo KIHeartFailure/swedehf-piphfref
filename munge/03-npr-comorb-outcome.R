@@ -1,0 +1,120 @@
+# Additional variables from NPR -------------------------------------------
+
+load(file = paste0(shfdbpath, "/data/", datadate, "/patregrsdata.RData"))
+
+# recalculate hfh from day 14 ----------------------------------------------
+
+rsdata <- create_sosvar(
+  sosdata = patregrsdata %>% filter(sos_source == "sv"),
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = HDIA,
+  type = "out",
+  name = "hosphf",
+  starttime = 15,
+  stoptime = global_followup,
+  diakod = global_icdhf,
+  censdate = censdtm,
+  warnings = FALSE,
+  meta_reg = "NPR (in)",
+  valsclass = "fac"
+)
+
+rsdata <- create_sosvar(
+  sosdata = patregrsdata %>% filter(sos_source == "sv"),
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = HDIA,
+  type = "out",
+  name = "nohosphf",
+  noof = TRUE,
+  starttime = 15,
+  stoptime = global_followup,
+  diakod = global_icdhf,
+  censdate = censdtm,
+  warnings = FALSE,
+  meta_reg = "NPR (in)",
+  valsclass = "fac"
+)
+
+# Additional comorbs ------------------------------------------------------
+
+rsdata <- create_sosvar(
+  sosdata = patregrsdata,
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = DIA_all,
+  type = "com",
+  name = "prostate_hyperplasia_hypertrophy",
+  diakod = " N40",
+  stoptime = -5 * 365.25,
+  warnings = FALSE,
+  meta_reg = "NPR (in+out)",
+  valsclass = "fac"
+)
+rsdata <- create_sosvar(
+  sosdata = patregrsdata,
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = DIA_all,
+  type = "com",
+  name = "diabetic_neuropathy",
+  diakod = " E104| E114",
+  stoptime = -5 * 365.25,
+  warnings = FALSE,
+  meta_reg = "NPR (in+out)",
+  valsclass = "fac"
+)
+rsdata <- create_sosvar(
+  sosdata = patregrsdata,
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = DIA_all,
+  type = "com",
+  name = "gout",
+  diakod = " M10",
+  stoptime = -5 * 365.25,
+  warnings = FALSE,
+  meta_reg = "NPR (in+out)",
+  valsclass = "fac"
+)
+rsdata <- create_sosvar(
+  sosdata = patregrsdata,
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = DIA_all,
+  type = "com",
+  name = "musculoskeletal_pain",
+  diakod = " M79",
+  stoptime = -5 * 365.25,
+  warnings = FALSE,
+  meta_reg = "NPR (in+out)",
+  valsclass = "fac"
+)
+rsdata <- create_sosvar(
+  sosdata = patregrsdata,
+  cohortdata = rsdata,
+  patid = lopnr,
+  indexdate = shf_indexdtm,
+  sosdate = INDATUM,
+  diavar = DIA_all,
+  type = "com",
+  name = "autoimmune",
+  diakod = " M05| M06| G35",
+  stoptime = -5 * 365.25,
+  warnings = FALSE,
+  meta_reg = "NPR (in+out)",
+  valsclass = "fac"
+)

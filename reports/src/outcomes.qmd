@@ -7,13 +7,13 @@ coxvars <- modvars
 coxvars[modvars %in% stratavars] <- paste0("strata(", coxvars[modvars %in% stratavars], ")")
 
 outcomesfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventname, xvar = "pip_cat",
-                         rep = FALSE, fg = FALSE) {
+                         rep = FALSE, primary = FALSE) {
   levs <- levels(data %>% pull(!!sym(xvar)))
   nlevs <- length(levs)
 
-  nrows <- if_else(fg, 5, 3)
+  nrows <- if_else(primary, 7, 3)
   out <- data.frame(matrix(NA, ncol = 2 + nlevs, nrow = nrows))
-  colnames(out) <- c("Outcome", "Model", levs)
+  colnames(out) <- c("Outcome", "Model", global_piplabs)
 
   out[1, 1] <- eventname
 
@@ -83,7 +83,7 @@ outcomesfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventn
       )
     )
 
-    if (fg) {
+    if (primary) {
       out[4, 2] <- "Crude SHR (95% CI), p-value"
       mod <- summary(crr(
         ftime = data %>% pull(!!sym(time)),
@@ -119,6 +119,37 @@ outcomesfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventn
       #     fn(mod$p.value[1:(nlevs - 1)], dig = 3, p = TRUE)
       #   )
       # )
+      ## 2 row - crude regression
+      out[6, 2] <- "Crude HR (95% CI), p-value (PIPHFrEF crossover)"
+      mod <- summary(coxph(formula(paste0("Surv(start_outtime, stop_outtime, ", event, "== 'Yes') ~ ", xvar)),
+        data = rsdatatimedep
+      ))
+
+      out[6, 3:4] <- c(
+        "ref",
+        paste0(
+          fn(mod$conf.int[, "exp(coef)"], dig = 2),
+          " (", fn(mod$conf.int[, "lower .95"], dig = 2),
+          "-", fn(mod$conf.int[, "upper .95"], dig = 2), "), ",
+          fn(mod$coef[, "Pr(>|z|)"], dig = 3, p = TRUE)
+        )
+      )
+
+      ## 3 row - adjusted regression
+      out[7, 2] <- "Adjusted HR (95% CI), p-value (PIPHFrEF crossover)"
+      mod <- summary(pool(with(imprsdatatimedep, coxph(formula(paste0(
+        "Surv(start_outtime, stop_outtime, ", event, " == 'Yes') ~ ", xvar, "+", paste(coxvars, collapse = " + ")
+      ))))))
+
+      out[7, 3:4] <- c(
+        "ref",
+        paste0(
+          fn(exp(mod$estimate[1:(nlevs - 1)]), dig = 2),
+          " (", fn(exp(mod$estimate[1:(nlevs - 1)] - global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2),
+          "-", fn(exp(mod$estimate[1:(nlevs - 1)] + global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2), "), ",
+          fn(mod$p.value[1:(nlevs - 1)], dig = 3, p = TRUE)
+        )
+      )
     }
   }
 
@@ -166,29 +197,159 @@ out1 <- outcomesfunc(
   time = outvars$time[1],
   event = outvars$var[1],
   eventname = outvars$name[1],
-  rep = F,
-  fg = T
+  rep = outvars$rep[1],
+  primary = outvars$primary[1]
 )
 out2 <- outcomesfunc(
   time = outvars$time[2],
   event = outvars$var[2],
   eventname = outvars$name[2],
-  fg = T
+  rep = outvars$rep[2]
 )
 out3 <- outcomesfunc(
   time = outvars$time[3],
   event = outvars$var[3],
   eventname = outvars$name[3],
-  fg = T
+  rep = outvars$rep[3]
 )
 out4 <- outcomesfunc(
   time = outvars$time[4],
   event = outvars$var[4],
   eventname = outvars$name[4],
-  fg = F
+  rep = outvars$rep[4]
+)
+out5 <- outcomesfunc(
+  time = outvars$time[5],
+  event = outvars$var[5],
+  eventname = outvars$name[5],
+  rep = outvars$rep[5]
+)
+out6 <- outcomesfunc(
+  time = outvars$time[6],
+  event = outvars$var[6],
+  eventname = outvars$name[6],
+  rep = outvars$rep[6]
 )
 
-outall <- rbind(out1, out2, out3, out4)
+outall <- rbind(out1, out2, out3, out4, out5, out6)
+
+make_one_xlsxsheet(outall)
+
+default_kable(outall)
+```
+
+```{r}
+#| label: tbl-outcomes-exc-neuro
+#| cache: true
+#| cache.comments: false
+#| dependson: outcomesfunc
+#| tbl-cap: "Association between outcomes and PiPHFrEF excluding Neuroleptics"
+
+out1 <- outcomesfunc(
+  time = outvars$time[1],
+  event = outvars$var[1],
+  eventname = outvars$name[1],
+  rep = outvars$rep[1],
+  primary = F,
+  xvar = "pip_ex1_cat"
+)
+out2 <- outcomesfunc(
+  time = outvars$time[2],
+  event = outvars$var[2],
+  eventname = outvars$name[2],
+  rep = outvars$rep[2],
+  xvar = "pip_ex1_cat"
+)
+out3 <- outcomesfunc(
+  time = outvars$time[3],
+  event = outvars$var[3],
+  eventname = outvars$name[3],
+  rep = outvars$rep[3],
+  xvar = "pip_ex1_cat"
+)
+out4 <- outcomesfunc(
+  time = outvars$time[4],
+  event = outvars$var[4],
+  eventname = outvars$name[4],
+  rep = outvars$rep[4],
+  xvar = "pip_ex1_cat"
+)
+out5 <- outcomesfunc(
+  time = outvars$time[5],
+  event = outvars$var[5],
+  eventname = outvars$name[5],
+  rep = outvars$rep[5],
+  xvar = "pip_ex1_cat"
+)
+out6 <- outcomesfunc(
+  time = outvars$time[6],
+  event = outvars$var[6],
+  eventname = outvars$name[6],
+  rep = outvars$rep[6],
+  xvar = "pip_ex1_cat"
+)
+
+
+outall <- rbind(out1, out2, out3, out4, out5, out6)
+
+make_one_xlsxsheet(outall)
+
+default_kable(outall)
+```
+
+```{r}
+#| label: tbl-outcomes-exc-neuro-steroids
+#| cache: true
+#| cache.comments: false
+#| dependson: outcomesfunc
+#| tbl-cap: "Association between outcomes and PiPHFrEF excluding Neuroleptics and Systematic steroids"
+
+out1 <- outcomesfunc(
+  time = outvars$time[1],
+  event = outvars$var[1],
+  eventname = outvars$name[1],
+  rep = outvars$rep[1],
+  primary = F,
+  xvar = "pip_ex2_cat"
+)
+out2 <- outcomesfunc(
+  time = outvars$time[2],
+  event = outvars$var[2],
+  eventname = outvars$name[2],
+  rep = outvars$rep[2],
+  xvar = "pip_ex2_cat"
+)
+out3 <- outcomesfunc(
+  time = outvars$time[3],
+  event = outvars$var[3],
+  eventname = outvars$name[3],
+  rep = outvars$rep[3],
+  xvar = "pip_ex2_cat"
+)
+out4 <- outcomesfunc(
+  time = outvars$time[4],
+  event = outvars$var[4],
+  eventname = outvars$name[4],
+  rep = outvars$rep[4],
+  xvar = "pip_ex2_cat"
+)
+out5 <- outcomesfunc(
+  time = outvars$time[5],
+  event = outvars$var[5],
+  eventname = outvars$name[5],
+  rep = outvars$rep[5],
+  xvar = "pip_ex2_cat"
+)
+out6 <- outcomesfunc(
+  time = outvars$time[6],
+  event = outvars$var[6],
+  eventname = outvars$name[6],
+  rep = outvars$rep[6],
+  xvar = "pip_ex2_cat"
+)
+
+
+outall <- rbind(out1, out2, out3, out4, out5, out6)
 
 make_one_xlsxsheet(outall)
 

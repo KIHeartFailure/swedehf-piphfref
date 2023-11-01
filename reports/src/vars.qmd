@@ -8,7 +8,7 @@ vars <- tibble(var = tabvars)
 vars <- bind_rows(
   vars,
   outvars %>%
-    filter(composite == 0 & rep == 0)
+    filter(!composite & !rep)
 ) %>%
   mutate(order = 1:n())
 
@@ -22,28 +22,41 @@ vars <- vars %>%
   group_by(var_tmp) %>%
   slice(1) %>%
   ungroup() %>%
-  filter(var != "npip")
+  filter(str_detect(var, "pip", negate = T))
 
 vars <- left_join(vars,
   metavars %>%
     select(variable, label, unit),
   by = c("var_tmp" = "variable")
-) %>%
-  mutate(
-    Variable = coalesce(name, label, var_tmp),
-    # small fixes
-    Variable = str_replace_all(Variable, fixed("Disposable income (100 SEK)"), "Income")
-  )
+)
 
 # meta data
 meta <- bind_rows(
-  outcommeta,
+  metaout %>% mutate(prio = 1),
+  outcommeta %>% mutate(prio = 2),
   deathmeta,
-  metalm %>%
-    rename(Code = ATC) %>%
-    mutate(Code = paste0("ATC ", Code))
-)
+  pipvars %>%
+    mutate(Code = paste0("ATC ", atc)) %>%
+    rename(
+      Variable = var,
+      labellm = label
+    ) %>%
+    select(Variable, Code, labellm)
+) %>%
+  group_by(Variable) %>%
+  arrange(prio) %>%
+  slice(1) %>%
+  ungroup()
+
 vars <- left_join(vars, meta, by = c("var_tmp" = "Variable"))
+
+vars <- vars %>%
+  mutate(
+    Variable = coalesce(name, label, labellm, var_tmp),
+    # small fixes
+    Variable = str_replace_all(Variable, fixed("Disposable income (100 SEK)"), "Income"),
+    Variable = str_replace_all(Variable, fixed("First HF hospitalization"), "HF hospitalization")
+  )
 
 vars <- vars %>%
   arrange(order) %>%
@@ -51,7 +64,11 @@ vars <- vars %>%
     order = 1:n(),
     Code = str_trim(Code),
     Code = str_replace_all(Code, "ICD", "ICD-10"),
-    Code = if_else(Period == "0-" | str_detect(Code, "428"), str_replace_all(Code, "ICD-10", "ICD-9/10"), Code),
+    Code = case_when(
+      is.na(Register) ~ Code,
+      Period == "0-" | str_detect(Code, "428") ~ str_replace_all(Code, "ICD-10", "ICD-9/10"),
+      TRUE ~ Code
+    ),
     Code = str_replace_all(Code, ":", " "),
     Code = str_replace_all(Code, ",", ", ")
   )
@@ -85,10 +102,9 @@ vars <- vars %>%
     datasource = case_when(
       Variable == "eGFR" ~ "SwedeHF CKD-EPI 2021 (see reference)",
       Variable == "Anemia" ~ "SwedeHF Female Hb < 120/Male Hb < 130",
-      var == "sos_out_deathhf" ~ paste0("CDR: ICD-9/10", str_replace_all(global_icdhf, "\\|", ",")),
+      var == "sos_out_deathhf" ~ paste0("CDR: ICD-10", str_replace_all(global_icdhf, "\\|", ",")),
       TRUE ~ datasource
-    ),
-    Variable = if_else(Variable == "Disposable income", "Income", Variable)
+    )
   ) %>%
   unite(footnote, starts_with("footnote"), sep = "") %>%
   arrange(order) %>%
@@ -99,7 +115,7 @@ footnotetext <- c(
   "Derived from diagnoses/operations in all positions, in-patient and out-patient speciality care within 5 years prior to index (ICD-10)/1987 (ICD-9) unless stated otherwise.",
   "Hospitalizations are derived from diagnoses in main position, in-patient care.",
   "Cause of death is derived from the underlyaing cause of death.",
-  "Prescriptions derived from 5 months prior to index up untill 14 days after index.",
+  "Prescriptions derived from 120 days prior to index up untill 14 days after index.",
   "Derived from diagnoses in all positions, in-patient and out-patient speciality care within 10 years prior to index using ICD-9/10 according to Ludvigsson, 2021 (see reference)"
 )
 
@@ -128,7 +144,7 @@ vars <- vars %>%
 default_kable(vars,
   escape = FALSE,
   longtable = TRUE,
-  font_size = 6.5,
+  font_size = 9,
   col.names = c("Variable", "Data source")
 ) %>%
   footnote(
@@ -140,5 +156,5 @@ default_kable(vars,
     alphabet = footnotetext,
     threeparttable = T
   ) %>%
-  column_spec(2, width = "10cm")
+  column_spec(2, width = "7cm")
 ```

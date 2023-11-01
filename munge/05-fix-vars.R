@@ -1,26 +1,65 @@
 # Cut outcomes at 3 years
 
-rsdata <- cut_surv(rsdata, sos_out_deathcv, sos_outtime_death, global_followup * 365.25 + 14, cuttime = FALSE, censval = "No")
-rsdata <- cut_surv(rsdata, sos_out_death, sos_outtime_death, global_followup * 365.25 + 14, cuttime = TRUE, censval = "No")
+rsdata <- cut_surv(rsdata, sos_out_deathcv, sos_outtime_death, global_followup, cuttime = FALSE, censval = "No")
+rsdata <- cut_surv(rsdata, sos_out_death, sos_outtime_death, global_followup, cuttime = TRUE, censval = "No")
 
 asnum <- function(x) {
   x <- if_else(x == "Yes", 1, 0)
 }
+
 rsdata <- rsdata %>%
   # PiPHFrEF
   mutate(
-    npip = rowSums(across(metalm$Variable, asnum))
+    npip = rowSums(across(pipvars$var, asnum)),
+    npip_ex1 = rowSums(across(pipvars %>% filter(!ex1) %>% pull(var), asnum)),
+    npip_ex2 = rowSums(across(pipvars %>% filter(!ex2) %>% pull(var), asnum)),
   ) %>%
   mutate(
-    pip_cat = factor(if_else(npip == 0, 0, 1), levels = 0:1, labels = c("No PIPHFrEF", "1+ PIPHFrEF")),
-    shf_indexyear_cat = case_when(
+    pip_cat = factor(if_else(npip == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
+    pip_ex1_cat = factor(if_else(npip_ex1 == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
+    pip_ex2_cat = factor(if_else(npip_ex2 == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
+    prev_pip = factor(
+      case_when(
+        shf_indexdtm <= ymd("2007-07-01") ~ NA_real_,
+        sos_lm_prev_pip_1yr_2yr == "Yes" & sos_lm_prev_pip_4mo_1yr == "Yes" ~ 1,
+        sos_lm_prev_pip_4mo_1yr == "Yes" ~ 2,
+        sos_lm_prev_pip_1yr_2yr == "Yes" ~ 3,
+        pip_cat == "Yes" ~ 4,
+        TRUE ~ 5
+      ),
+      levels = 1:5, labels = c("Previous use 4 months-2 years", "Previous use 4 months-1 year", "Previous use 1-2 years", "Previous use only in last 4 months", "No previous use in last 2 years")
+    ),
+    prev_pip_ex1 = factor(
+      case_when(
+        shf_indexdtm <= ymd("2007-07-01") ~ NA_real_,
+        sos_lm_prev_pip_ex1_1yr_2yr == "Yes" & sos_lm_prev_pip_ex1_4mo_1yr == "Yes" ~ 1,
+        sos_lm_prev_pip_ex1_4mo_1yr == "Yes" ~ 2,
+        sos_lm_prev_pip_ex1_1yr_2yr == "Yes" ~ 3,
+        pip_ex1_cat == "Yes" ~ 4,
+        TRUE ~ 5
+      ),
+      levels = 1:5, labels = c("Previous use 4 months-2 years", "Previous use 4 months-1 year", "Previous use 1-2 years", "Previous use only in last 4 months", "No previous use in last 2 years")
+    ),
+    prev_pip_ex2 = factor(
+      case_when(
+        shf_indexdtm <= ymd("2007-07-01") ~ NA_real_,
+        sos_lm_prev_pip_ex2_1yr_2yr == "Yes" & sos_lm_prev_pip_ex2_4mo_1yr == "Yes" ~ 1,
+        sos_lm_prev_pip_ex2_4mo_1yr == "Yes" ~ 2,
+        sos_lm_prev_pip_ex2_1yr_2yr == "Yes" ~ 3,
+        pip_ex2_cat == "Yes" ~ 4,
+        TRUE ~ 5
+      ),
+      levels = 1:5, labels = c("Previous use 4 months-2 years", "Previous use 4 months-1 year", "Previous use 1-2 years", "Previous use only in last 4 months", "No previous use in last 2 years")
+    ),
+    shf_indexyear_cat = factor(case_when(
       shf_indexyear <= 2010 ~ "2005-2010",
       shf_indexyear <= 2015 ~ "2011-2015",
       shf_indexyear <= 2018 ~ "2016-2018",
       shf_indexyear <= 2021 ~ "2019-2021"
-    ),
-
+    )),
     # Outcomes
+    shf_indexdtm14 = shf_indexdtm + 14,
+    censdtm = pmin(censdtm, shf_indexdtm + global_followup, na.rm = T),
     # fix so time starts at 1 (moved forward 14 days)
     sos_outtime_death = sos_outtime_death - 14,
     sos_out_deathhf = factor(
@@ -31,7 +70,7 @@ rsdata <- rsdata %>%
       ),
       levels = 0:1, labels = c("No", "Yes")
     ),
-
+    sos_out_deathhosphf = factor(if_else(sos_out_death == "Yes" | sos_out_hosphf == "Yes", 1, 0), levels = 0:1, labels = c("No", "Yes")),
     # comp risk outcomes
     sos_out_deathcv_cr = create_crevent(sos_out_deathcv, sos_out_death, eventvalues = c("Yes", "Yes")),
     sos_out_deathhf_cr = create_crevent(sos_out_deathhf, sos_out_death, eventvalues = c("Yes", "Yes")),
@@ -41,6 +80,8 @@ rsdata <- rsdata %>%
 
 ## Create numeric variables needed for comp risk model
 rsdata <- create_crvar(rsdata, "pip_cat")
+rsdata <- create_crvar(rsdata, "pip_ex1_cat")
+rsdata <- create_crvar(rsdata, "pip_ex2_cat")
 
 # income
 inc <- rsdata %>%
@@ -96,6 +137,3 @@ rsdata <- left_join(
     )
   ) %>%
   select(-`33%`, -`66%`)
-
-## Create numeric variables needed for comp risk model
-rsdata <- create_crvar(rsdata, "pip_cat")

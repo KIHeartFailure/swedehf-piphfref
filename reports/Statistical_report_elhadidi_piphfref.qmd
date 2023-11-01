@@ -102,7 +102,7 @@ The study was approved by the Swedish Ethical Review Authority, dnr 2021-04326.
 ```{r}
 #| label: tbl-flow
 #| tbl-cap: Information for flowchart
-default_kable(flow) %>%
+default_kable(flow, scale_down = T) %>%
   row_spec(c(1, 10, 19, 36, 37), bold = T)
 ```
 
@@ -114,10 +114,13 @@ Information on data sources, definitions etc. are found https://kiheartfailure.g
 
 ### PIPHFrEF
 
-PIPHFrEF is presented as 0 PIPHFrEF and $\ge$ 1 PIPHFrEF. 
+The PIPHFrEFs are defined as dispensed prescription of `r paste0(pipvars$label, collapse = ", ")`
+120 days prior up until 14 days after index. Therefore a blanking period of 14 days was introduced (and patients who died within 14 days of index were excluded).
 
-QUESTION: Some PIPHFrEFs have no users in SwedeHF (Amphotericin B, Fluoroquinolones, PDEIs). I checked that these exist in FASS (https://www.fass.se/) currently. I could not find J01MB (but could perhaps exist on special licence?). 
-The other meds with 0 users, have they been used during the time period for this data?
+Two consistency analyses were performed excluding:
+
+1) the largest PIPHFrEF, `r pipvars %>% filter(ex1) %>% pull(label)` 
+2) the 2 largest PIPHFrEFs, `r paste0(pipvars %>% filter(ex2) %>% pull(label), collapse = " and ")`
 
 # Statistical analysis 
 
@@ -131,7 +134,7 @@ comparisons were made and therefore the results should be viewed with care.
 
 Missing data was imputed with multiple imputation (n = 10) using mice [@mice]. 
 Variables included in the model are indicated in @tbl-base. 
-All-cause mortality was included as the Nelson-Aalen estimator.
+HF death was included as the Nelson-Aalen estimator.
 
 ## Baseline characteristics
 
@@ -144,9 +147,8 @@ differences between groups with the Mann-Whitney U test.
 ## Independent associations between baseline characteristics and PIPHFrEF
 
 The association between baseline characteristics and PIPHFrEF was evaluated using a multivariable logistic regression 
-including the variables indicated in @tbl-base (all shown in @fig-predictors). The variables were selected based on clinical relevance. 
-
-QUESTION: Are the included variables OK?
+including the variables indicated in @tbl-base (all shown in @fig-predictors). The variables were selected based on clinical relevance 
+and, among others, where possible, contained the indications for the respective PIPHFrEFs. 
 
 ### Assumptions
 
@@ -157,43 +159,39 @@ evaluated using the Variance Inflation Factor (VIF) XXX. TO BE CHECKED.
 
 The following outcomes are considered: 
 
-- First HF hospitalization (HFH)
-- HF Death (HFD)
-- CV Death (CVD)
-- All-cause Death (ACD)
-
-QUESTION: Do you want any other outcomes? Should the HFH be reccurent or first events? Is there a primary outcome?
+- `r paste0(outvars$name[1], " (", outvars$shortname[1], ") (primary outcome)")`
+- `r paste0(outvars$name[2], " (", outvars$shortname[2], ")")`
+- `r paste0(outvars$name[3], " (", outvars$shortname[3], ")")`
+- `r paste0(outvars$name[4], " (", outvars$shortname[4], ")")`
+- `r paste0(outvars$name[5], " (", outvars$shortname[5], ")")`
+- `r paste0(outvars$name[6], " (", outvars$shortname[6], ")")`
 
 Time to first events were presented with cumulative incidence curves (CIC) and 
 the mean cumulative function (MCF) was used to depict the recurrent events by PIPHFrEF status. 
 
 Crude and adjusted analyses were performed where adjustment was performed for 
-variables indicated in @tbl-base. 
-The variables were selected based on clinical relevance.
-
-QUESTION: Are the included variables OK?
+variables indicated in @tbl-base. The variables were selected based on clinical relevance 
+and, among others, where possible, contained the indications for the respective PIPHFrEFs. 
 
 Cox proportional hazards regressions were used to model the time to first event. 
-As a consistency analysis the time to first events were modelled using a 
-sub-distributional hazards model[@fg] 
-where death was treated as a competing event. 
+For the primary outcome two consistency analysis were performed, 
+partly modelling the outcome using a sub-distributional hazards model[@fg] where death 
+from other causes were treated as a competing events and 
+partly including PIPHFrEF as a time-dependent variable in the model taking into account possible crossover.
+
+Crossover was defined as a dispensed prescription of any of the PIPHFrEFs or if 120 days passed without 
+a dispensed prescription. A patients can pass between PIPHFrEFs status any number of times. 
 
 Recurrent events were model using a negative binomial regression including the 
 log of time as an offset in the model. 
 
-QUESTION: Do you want a propensity score analyses for the the outcome analyses? 
-
 Data were censored at `r global_followup` years follow-up, 2021-12-31, 
 emigration from Sweden or, when it was itself not an event, death. 
-
-QUESTION: Why is 1 years full follow-up needed for all patients?
 
 ### Association between outcomes and PIPHFrEF - Subgroups
 
 Associations across pre-specified subgroups were evaluated using an interaction term between PIPHFrEF and the 
 respective variable for the primary outcome and presented in a Forest plot. 
-
-QUESTION: Do you want any subgroups analyses?
 
 ### Assumptions
 
@@ -203,12 +201,11 @@ Possible outliers were visually inspected by plotting the dfbetas. TO BE CHECKED
 
 ### Residual confounding
 
-In order to assess how robust the association between loop diuretic and the outcomes are 
-to residual confounding the E-value 
-was calculated[@evalue] [@evalue2]. The HR/RR used are from the adjusted models. 
+In order to assess how robust the association between PIPHFrEF and the primary outcome is  
+to residual confounding the E-value was calculated[@evalue] [@evalue2]. The HR used is from the adjusted models. 
 Approximate conversions of the HR to RR are applied, assuming a non-rare outcome. 
 The E-value is interpreted as the minimum Risk Ratio 
-that an unmeasured confounder would need to have with both loop diuretic and 
+that an unmeasured confounder would need to have with both PIPHFrEF and 
 the outcome, conditional on the variables currently adjusted 
 for in the model, to fully eliminate the association between PIPHFrEF and the outcome. 
 
@@ -239,8 +236,6 @@ The median (q1-q3) age is `r med` and `r percfem`% females.
 
 {{< include src/piphfref.qmd >}}
 
-QUESTION: Do you want any other variables? It should be fairly easy to see if a patient has been a user of the PIPHFrEFs for for example <1year or >= 1 year if this is of interest (not sure it will add very much however). 
-
 ## Independent associations between baseline characteristics and PIPHFrEF
 
 {{< include src/predictors.qmd >}}
@@ -265,13 +260,17 @@ sumsurv <- rsdata %>%
 The median (min-max) follow-up is 
 `r medsurv` years for a total of `r sumsurv` patient-years of follow-up.
 
+{{< include src/km_figs.qmd >}}
+
 {{< include src/outcomes.qmd >}}
 
-{{< include src/km_figs.qmd >}}
+### Association between outcomes and PIPHFrEF - Subgroups
+
+{{< include src/outcomes_subgroups.qmd >}}
 
 ### Residual confounding
 
-#{{< include src/evalue.qmd >}}
+{{< include src/evalue.qmd >}}
 
 \clearpage
 

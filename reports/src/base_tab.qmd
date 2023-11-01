@@ -1,10 +1,9 @@
 ```{r}
-#| label: tbl-base
+#| label: basetabfunc
 #| cache: true
 #| cache.comments: false
-#| tbl-cap: "Baseline characteristics"
 
-basetabfunc <- function(x, data, stratavar, catdig, contdig) {
+basetabfunc_inner <- function(x, data, stratavar, catdig, contdig) {
   tmp <- data %>%
     filter(!is.na(!!sym(x)) & !is.na(!!sym(stratavar)))
 
@@ -115,108 +114,147 @@ basetabfunc <- function(x, data, stratavar, catdig, contdig) {
 contdig <- tibble(vars = c("shf_potassium"), contdig = 1)
 catdig <- 0
 
-tab <- rsdata %>%
-  count(pip_cat, .drop = F) %>%
-  mutate(n = paste0(n, " (", fn(n / sum(n) * 100, catdig), ")")) %>%
-  pivot_wider(names_from = pip_cat, values_from = n) %>%
-  mutate(
-    var = "N (%)",
-    level = NA,
-    p = NA,
-    pmis = NA
-  ) %>%
-  select(var, level, pmis, levels(rsdata %>% pull(pip_cat)), p)
+basetabfunc <- function(pipvar, vars, pipvarsmis) {
+  tab <- rsdata %>%
+    count(!!sym(pipvar), .drop = F) %>%
+    mutate(n = paste0(n, " (", fn(n / sum(n) * 100, catdig), ")")) %>%
+    pivot_wider(names_from = !!sym(pipvar), values_from = n) %>%
+    mutate(
+      var = "N (%)",
+      level = NA,
+      p = NA,
+      pmis = NA
+    ) %>%
+    select(var, level, pmis, levels(rsdata %>% pull(!!sym(pipvar))), p)
 
-for (i in seq_along(tabvars)) {
-  tabtmp <- basetabfunc(tabvars[i], data = rsdata, stratavar = "pip_cat", catdig = catdig, contdig = contdig)
-  tab <<- bind_rows(tab, tabtmp)
+  tabtmp <- sapply(vars,
+    FUN = basetabfunc_inner, data = rsdata,
+    stratavar = pipvar, catdig = catdig, contdig = contdig
+  )
+
+  tabtmp <- bind_rows(tabtmp)
+  tab <- bind_rows(tab, tabtmp)
+
+  tab <- tab %>%
+    mutate(
+      # if recoding or categorizing will still get org label
+      var_tmp = str_replace_all(var, "(_cat2|_cat)", ""),
+      # if shf/sos combination  will still get org label
+      var_tmp = str_replace_all(var_tmp, "shf_sos_com_", "sos_com_")
+    )
+
+  metavarscomb <- bind_rows(
+    metavars,
+    pipvars %>% rename(variable = var)
+  )
+  tab <- left_join(tab,
+    metavarscomb %>%
+      select(variable, label, unit),
+    by = c("var_tmp" = "variable")
+  ) %>%
+    mutate(
+      Variable = coalesce(label, var_tmp),
+      Variable = if_else(!is.na(unit),
+        paste0(Variable, " (", unit, ")"),
+        Variable
+      ),
+      Variable = if_else(!is.na(level) & !is.na(Variable),
+        paste0(Variable, " ", level),
+        coalesce(Variable, paste0("  ", level))
+      ),
+      # small fixes
+      Variable = str_replace_all(Variable, fixed("Disposable income (100 SEK)"), "Income"),
+      No = if_else(!is.na(var_tmp) & str_detect(var_tmp, paste0(pipvarsmis, "|npip")), "-", No),
+      No = if_else(!is.na(level) & level == "Previous use only in last 4 months", "-", No)
+    )
+
+  cn <- c("Variable", c("Missing (%)", global_piplabs, "p-value"))
+  # excel
+  tab_xls <- tab %>%
+    mutate(
+      footnote1 = if_else(!is.na(var) & var %in% modvars, "*", "")
+    ) %>%
+    unite(footnote, starts_with("footnote"), sep = " ") %>%
+    mutate(Variable = paste0(Variable, footnote)) %>%
+    select(Variable, pmis:p)
+  tab_xls <- tab_xls %>%
+    add_row(Variable = "*Included in multiple imputation, logistic and cox regression models.")
+
+  make_one_xlsxsheet(tab_xls, colnames = cn)
+
+  # footnotes
+  tab <- tab %>%
+    mutate(
+      footnote1s = if_else(!is.na(var) & var %in% modvars, footnote_marker_symbol(1), "")
+    ) %>%
+    unite(footnote, starts_with("footnote"), sep = "") %>%
+    mutate(
+      # so no probs
+      Variable = sanitize_text(Variable),
+      Variable = paste0(Variable, footnote),
+      Variable = str_replace_all(Variable, fixed("²"), "\\textsuperscript{2}"),
+      Variable = str_replace_all(Variable, fixed("$>$="), "$\\geq$"),
+      Variable = str_replace_all(Variable, fixed("$<$="), "$\\leq$")
+    ) %>%
+    select(Variable, pmis:p)
+
+  indent_rows <- tab %>%
+    mutate(
+      indent_rows = str_detect(Variable, "  "),
+      rows = row_number()
+    ) %>%
+    filter(indent_rows) %>%
+    pull(rows)
+
+  cn <- sanitize_text(cn)
+
+  default_kable(tab,
+    font_size = 8,
+    longtable = TRUE,
+    escape = FALSE,
+    col.names = cn
+  ) %>%
+    add_indent(indent_rows) %>%
+    footnote(
+      footnote_order = c("general", "symbol", "alphabet"),
+      general_title = "",
+      general = c(
+        "Categorical variables are presented with n (%) and tested with chi-square test and continuous variables with median [q1-q3] and tested with Mann-Whitney U test."
+      ),
+      symbol = c(
+        "Included in multiple imputation, logistic and cox regression models."
+      ),
+      threeparttable = T
+    )
 }
+```
 
-tab <- tab %>%
-  mutate(
-    # if recoding or categorizing will still get org label
-    var_tmp = str_replace_all(var, "(_cat2|_cat)", ""),
-    # if shf/sos combination  will still get org label
-    var_tmp = str_replace_all(var_tmp, "shf_sos_com_", "sos_com_")
-  )
+```{r}
+#| label: tbl-base
+#| cache: true
+#| cache.comments: false
+#| dependson: basetabfunc
+#| tbl-cap: "Baseline characteristics"
 
-tab <- left_join(tab,
-  metavars %>%
-    select(variable, label, unit),
-  by = c("var_tmp" = "variable")
-) %>%
-  mutate(
-    Variable = coalesce(label, var_tmp),
-    Variable = if_else(!is.na(unit),
-      paste0(Variable, " (", unit, ")"),
-      Variable
-    ),
-    Variable = if_else(!is.na(level) & !is.na(Variable),
-      paste0(Variable, " ", level),
-      coalesce(Variable, paste0("  ", level))
-    ),
-    # small fixes
-    Variable = str_replace_all(Variable, fixed("Disposable income (100 SEK)"), "Income"), 
-    `No PIPHFrEF` = if_else(!is.na(var_tmp) & str_detect(var_tmp, "sos_lm_|npip"), "-", `No PIPHFrEF`)
-  )
+basetabfunc(pipvar = "pip_cat", vars = tabvars, pipvarsmis = paste0(pipvars %>% pull(var), collapse = "|"))
+```
 
-levs <- levels(rsdata %>% pull(pip_cat))
-cn <- c("Variable", c("Missing (%)", levs, "p-value"))
-# excel
-tab_xls <- tab %>%
-  mutate(
-    footnote1 = if_else(!is.na(var) & var %in% modvars, "*", "")
-  ) %>%
-  unite(footnote, starts_with("footnote"), sep = "") %>%
-  mutate(Variable = paste0(Variable, footnote)) %>%
-  select(Variable, pmis:p)
-tab_xls <- tab_xls %>%
-  add_row(Variable = "*Included in multiple imputation, logistic and cox regression models.")
+```{r}
+#| label: tbl-base-exc-neuro
+#| cache: true
+#| cache.comments: false
+#| dependson: basetabfunc
+#| tbl-cap: "Baseline characteristics excluding Neuroleptics"
 
-make_one_xlsxsheet(tab_xls, colnames = cn)
+basetabfunc(pipvar = "pip_ex1_cat", vars = str_replace(tabvars, "pip", "pip_ex1"), pipvarsmis = paste0(pipvars %>% filter(!ex1) %>% pull(var), collapse = "|"))
+```
 
-# footnotes
-tab <- tab %>%
-  mutate(
-    footnote1s = if_else(!is.na(var) & var %in% modvars, footnote_marker_symbol(1), "")
-  ) %>%
-  unite(footnote, starts_with("footnote"), sep = "") %>%
-  mutate(
-    # so no probs
-    Variable = sanitize_text(Variable),
-    Variable = paste0(Variable, footnote),
-    Variable = str_replace_all(Variable, fixed("²"), "\\textsuperscript{2}"), 
-    Variable = str_replace_all(Variable, fixed("$>$="), "$\\geq$"), 
-    Variable = str_replace_all(Variable, fixed("$<$="), "$\\leq$")
-  ) %>%
-  select(Variable, pmis:p)
+```{r}
+#| label: tbl-base-exc-neuro-steroids
+#| cache: true
+#| cache.comments: false
+#| dependson: basetabfunc
+#| tbl-cap: "Baseline characteristics excluding Neuroleptics and Systematic steroids"
 
-indent_rows <- tab %>%
-  mutate(
-    indent_rows = str_detect(Variable, "  "),
-    rows = row_number()
-  ) %>%
-  filter(indent_rows) %>%
-  pull(rows)
-
-cn <- sanitize_text(cn)
-
-default_kable(tab,
-  font_size = 6,
-  longtable = TRUE,
-  escape = FALSE,
-  col.names = cn
-) %>%
-  add_indent(indent_rows) %>%
-  footnote(
-    footnote_order = c("general", "symbol", "alphabet"),
-    general_title = "",
-    general = c(
-      "Categorical variables are presented with n (%) and tested with chi-square test and continuous variables with median [q1-q3] and tested with Mann-Whitney U test."
-    ),
-    symbol = c(
-      "Included in multiple imputation, logistic and cox regression models."
-    ),
-    threeparttable = T
-  )
+basetabfunc(pipvar = "pip_ex2_cat", vars = str_replace(tabvars, "pip", "pip_ex2"), pipvarsmis = paste0(pipvars %>% filter(!ex2) %>% pull(var), collapse = "|"))
 ```

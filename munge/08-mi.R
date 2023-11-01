@@ -1,14 +1,16 @@
 # Impute missing values ---------------------------------------------------
 
-noimpvars <- names(rsdata)[!names(rsdata) %in% modvars]
-
 # Nelson-Aalen estimator
-na <- basehaz(coxph(Surv(sos_outtime_death, sos_out_death == "Yes") ~ 1,
+na <- basehaz(coxph(Surv(sos_outtime_death, sos_out_deathhf == "Yes") ~ 1,
   data = rsdata, method = "breslow"
 ))
-rsdata <- left_join(rsdata, na, by = c("sos_outtime_death" = "time"))
 
-ini <- mice(rsdata, maxit = 0, print = F)
+rsdatauseforimp <- left_join(rsdata, na, by = c("sos_outtime_death" = "time")) %>%
+  select(lopnr, shf_indexdtm, !!!syms(outvars$var), !!!syms(outvars$time), !!!syms(modvars), contains("pip"))
+
+noimpvars <- names(rsdatauseforimp)[!names(rsdatauseforimp) %in% modvars]
+
+ini <- mice(rsdatauseforimp, maxit = 0, print = F)
 
 pred <- ini$pred
 pred[, noimpvars] <- 0
@@ -39,10 +41,10 @@ imprsdata <-
   foreach(
     no = 1:cores_2_use,
     .combine = ibind,
-    .export = c("meth", "pred", "rsdata"),
+    .export = c("meth", "pred", "rsdatauseforimp"),
     .packages = "mice"
   ) %dopar% {
-    mice(rsdata,
+    mice(rsdatauseforimp,
       m = m_2_use, maxit = 10, method = meth,
       predictorMatrix = pred,
       printFlag = FALSE

@@ -15,10 +15,13 @@ load(here(paste0(shfdbpath, "data/meta_statreport.RData")))
 
 source(here("munge/01-vars.R"))
 source(here("munge/02-pop-selection.R"))
-source(here("munge/03-npr-outcome.R"))
+source(here("munge/03-npr-comorb-outcome.R"))
 source(here("munge/04-pdr-meds.R"))
 source(here("munge/05-fix-vars.R"))
-source(here("munge/06-mi.R"))
+source(here("munge/06-npr-rep-outcome.R"))
+source(here("munge/07-pdr-timedep-meds.R"))
+source(here("munge/08-mi.R"))
+source(here("munge/09-crr-timedep-mi.R"))
 
 # Cache/save data ---------------------------------------------------------
 
@@ -26,13 +29,18 @@ save(
   file = here("data/clean-data/data.RData"),
   list = c(
     "rsdata",
+    "rsdatarep",
+    "rsdatatimedep",
     "imprsdata",
+    "imprsdatatimedep",
     "flow",
     "modvars",
     "stratavars",
     "tabvars",
     "outvars",
+    "pipvars",
     "metalm",
+    "metaout",
     "metavars",
     "deathmeta",
     "outcommeta"
