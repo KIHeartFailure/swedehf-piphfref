@@ -178,12 +178,13 @@ kmfunc <- function(data = rsdata, impdata = imprsdata, repdata = rsdatarep, time
     )
 
   km <- (p / t) + plot_layout(height = c(1, .25))
+  create_pptx(km)
   km
 }
 ```
 
 ```{r}
-#| label: fig-cicmcf-pop-1
+#| label: fig-cicmcf
 #| cache: true
 #| cache.comments: false
 #| dependson: kmfunc

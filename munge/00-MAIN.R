@@ -55,3 +55,7 @@ openxlsx::saveWorkbook(wb,
   file = here::here("output/tabs/tables.xlsx"),
   overwrite = TRUE
 )
+
+# create powerpoint to write figs to PowerPoint
+figs <- officer::read_pptx()
+print(figs, target = here::here("output/figs/figs.pptx"))

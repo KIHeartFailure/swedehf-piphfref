@@ -2,7 +2,7 @@
 #| label: tbl-vars
 #| cache: true
 #| cache.comments: false
-#| tbl-cap: "Variable defintions and data sources"
+#| tbl-cap: "Variable definitions and data source"
 
 vars <- tibble(var = tabvars)
 vars <- bind_rows(
@@ -114,7 +114,7 @@ vars <- vars %>%
 footnotetext <- c(
   "Derived from diagnoses/operations in all positions, in-patient and out-patient speciality care within 5 years prior to index (ICD-10)/1987 (ICD-9) unless stated otherwise.",
   "Hospitalizations are derived from diagnoses in main position, in-patient care.",
-  "Cause of death is derived from the underlyaing cause of death.",
+  "Cause of death is derived from the underlying cause of death.",
   "Prescriptions derived from 120 days prior to index up untill 14 days after index.",
   "Derived from diagnoses in all positions, in-patient and out-patient speciality care within 10 years prior to index using ICD-9/10 according to Ludvigsson, 2021 (see reference)"
 )

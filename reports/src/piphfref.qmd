@@ -5,14 +5,15 @@
 #| cache.comments: false
 #| fig-cap: "Number of PIPHFrEFs"
 
-rsdata %>%
+plotdata <- rsdata %>%
   mutate(npip_fac = factor(if_else(npip > 5, 5, npip),
     levels = 0:5,
     labels = c(paste(0:4), "\u22655")
   )) %>%
   count(npip_fac, .drop = F) %>%
-  mutate(np = paste0(n, "\n(", fn(n / sum(n) * 100, 0), "%)")) %>%
-  ggplot(aes(x = npip_fac, y = n)) +
+  mutate(np = paste0(n, "\n(", fn(n / sum(n) * 100, 0), "%)"))
+
+p <- ggplot(plotdata, aes(x = npip_fac, y = n)) +
   geom_bar(stat = "identity", fill = c(cols[3], cols[1], cols[1], cols[1], cols[1], cols[1])) +
   scale_y_continuous(limits = c(0, 40000)) +
   theme_classic() +
@@ -21,6 +22,9 @@ rsdata %>%
   ) +
   labs(x = "Number of PIPHFrEFs", y = "Count") +
   geom_text(aes(label = np), nudge_y = 3000, size = 5)
+
+create_pptx(p)
+p
 ```
 
 ```{r}
@@ -56,6 +60,7 @@ p <- left_join(p, pipvars, by = c("name" = "var")) %>%
   geom_text(aes(label = np), nudge_y = 1000, size = 5, angle = 90, hjust = 0)
 
 p
+create_pptx(p)
 ```
 
 
@@ -64,7 +69,7 @@ p
 #| cache: true
 #| cache.comments: false
 #| fig-cap: "INTERNAL check for PIPHFrEFs over time (the numbers by the line are n)"
-#| fig-subcap: 
+#| fig-subcap:
 #|   - ""
 #|   - ""
 #|   - ""

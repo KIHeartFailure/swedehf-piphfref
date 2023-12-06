@@ -56,6 +56,9 @@ load(here("data/clean-data/data.RData"))
 # load workbook to write tables to Excel
 wb <- loadWorkbook(here("output/tabs/tables.xlsx"))
 sheets <- names(wb)
+
+# load pptx file with figs
+figs <- officer::read_pptx(path = here::here("output/figs/figs.pptx"))
 ```           
 
 \newpage
@@ -64,7 +67,7 @@ sheets <- names(wb)
 
 ## Data sources
 
-The Swedish Heart Failure Registry (SwedeHF) is a nationwide quality registry started in 2000, 
+The Swedish Heart Failure Registry (SwedeHF) is an ongoing nationwide quality registry started in 2000, 
 that includes in- and out-hospital patients with HF, regardless of EF and previous history of HF[@swedehf]. 
 Around 80 variables are recorded at 
 discharge from hospital or at the outpatient visit, i.e. index date, and 
@@ -72,7 +75,6 @@ entered into an electronic database managed by the Uppsala Clinical Research
 Center (Uppsala, Sweden). Up to April 2017 the only inclusion criterion was a 
 clinical diagnosis of HF, which was thereafter defined according to the ICD-10 
 codes I50.0, I50.1, I50.9, I42.0, I42.6, I42.7, I25.5, I11.0, I13.0, I13.2. 
-Informed consent is not required, although patients are informed of entry and can opt out. 
 In 2021, 69 of 76 Swedish hospitals enrolled patients in SwedeHF, which had a 32% coverage of the prevalent HF population in Sweden[@annualreport]. 
 
 SwedeHF was linked with national Swedish registries (SHFDB v 4.1.0) through the 
@@ -83,17 +85,18 @@ additional comorbidities and the hospitalization outcomes
 - The Cause of Death Register (The National Board of Health and Welfare) for outcomes 
 death
 - The National Prescribed Drug Register (The National Board of Health and Welfare) for the PIPHFrEF medications
-- LISA[@lisa] and the Register of the Total Population (Statistics Sweden) for 
+- Longitudinal integrated database for health insurance and labour market studies (LISA)[@lisa] and the Register of the Total Population (Statistics Sweden) for 
 socio-economic factors
 
 ## Acknowledgments
 
-Please include "We thank all staff members at all care units in Sweden for their contribution to the SwedeHF register." 
+Please include "We thank all staff members at care units reporting into the SwedeHF registry for their contribution." 
 in the Acknowledgements of any resulting articles. 
 
-## Ethics
+## Ethics and Informed consent
 
 The study was approved by the Swedish Ethical Review Authority, dnr 2021-04326. 
+Individual consent was not required, but patients were informed of entry into SwedeHF and able to opt‐out.
 
 \newpage
 
@@ -105,6 +108,8 @@ The study was approved by the Swedish Ethical Review Authority, dnr 2021-04326.
 default_kable(flow, scale_down = T) %>%
   row_spec(c(1, 10, 19, 36, 37), bold = T)
 ```
+
+First patient in: `r min(rsdata$shf_indexdtm)` and last patient in: `r max(rsdata$shf_indexdtm)`.  
 
 ## Definitions
 
@@ -171,7 +176,7 @@ the mean cumulative function (MCF) was used to depict the recurrent events by PI
 
 Crude and adjusted analyses were performed where adjustment was performed for 
 variables indicated in @tbl-base. The variables were selected based on clinical relevance 
-and, among others, where possible, contained the indications for the respective PIPHFrEFs. 
+and, among others, where possible due to small numbers for some, contained the indications for the respective PIPHFrEFs. 
 
 Cox proportional hazards regressions were used to model the time to first event. 
 For the primary outcome two consistency analysis were performed, 
@@ -185,7 +190,7 @@ a dispensed prescription. A patients can pass between PIPHFrEFs status any numbe
 Recurrent events were model using a negative binomial regression including the 
 log of time as an offset in the model. 
 
-Data were censored at `r global_followup` years follow-up, 2021-12-31, 
+Data were censored at `r global_followup_years` years follow-up, 2021-12-31, 
 emigration from Sweden or, when it was itself not an event, death. 
 
 ### Association between outcomes and PIPHFrEF - Subgroups
