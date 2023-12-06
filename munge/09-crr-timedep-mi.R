@@ -29,9 +29,9 @@ longtimedep <- left_join(
   relationship = "many-to-many"
 )
 
-koll <- longtimedep %>%
-  select(lopnr, start_outtime, .imp, .id, idtime) %>%
-  arrange(lopnr, start_outtime, .imp)
+# koll <- longtimedep %>%
+#  select(lopnr, start_outtime, .imp, .id, idtime) %>%
+#  arrange(lopnr, start_outtime, .imp)
 
 # Convert back to Mids
 imput.short <- as.mids(longtimedep, .id = "idtime")

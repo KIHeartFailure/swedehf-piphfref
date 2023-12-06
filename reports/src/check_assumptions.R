@@ -10,7 +10,7 @@ dataass <- mice::complete(imprsdata, 6)
 
 mod <- coxph(
   formula(paste0(
-    "Surv(sos_outtime_hosphf, sos_out_deathcvhosphf == 'Yes') ~ shf_loopdiuretic_cat + ",
+    "Surv(sos_outtime_death, sos_out_deathhf == 'Yes') ~ pip_cat + ",
     paste0(modvars, collapse = "+")
   )),
   data = dataass
@@ -29,3 +29,16 @@ ggcoxdiagnostics(mod,
   type = "dfbeta",
   linear.predictions = FALSE, ggtheme = theme_bw()
 )
+
+# For log reg models
+ormod <- glm(formula(paste0("pip_cat =='Yes' ~ ", paste(modvars, collapse = " + "))),
+  family = binomial(link = "logit"), data = dataass
+)
+
+# vif
+print(car::vif(ormod))
+
+# outliers
+cooks <- cooks.distance(ormod)
+plot(cooks)
+abline(h = 4 / nrow(dataass), lty = 2, col = "red") # add cutoff line

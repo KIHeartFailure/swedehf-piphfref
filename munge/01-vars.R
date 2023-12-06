@@ -84,7 +84,6 @@ tabvars <- c(
   "sos_com_liver",
   "sos_com_cancer3y",
   "sos_com_copd",
-  "sos_com_sleepapnea",
   "sos_com_depression",
   "sos_com_prostate_hyperplasia_hypertrophy",
   "sos_com_diabetic_neuropathy",
@@ -120,8 +119,6 @@ tabvars_not_in_mod <- c(
   "shf_ntprobnp",
   "shf_potassium",
   "shf_bmi",
-  "sos_com_musculoskeletal_pain",
-  "sos_com_neuropathic_pain",
   "sos_com_ms",
   "sos_com_charlsonci",
   "sos_com_charlsonci_cat",
@@ -196,3 +193,28 @@ pipvars <- tibble(
     ex1 = name %in% c("Neuroleptics"),
     ex2 = name %in% c("Neuroleptics", "Systemicsteroids")
   )
+
+
+metavars <- bind_rows(
+  metavars,
+  tibble(
+    variable = c(
+      "sos_com_prostate_hyperplasia_hypertrophy",
+      "sos_com_diabetic_neuropathy",
+      "sos_com_neuropathic_pain",
+      "sos_com_gout",
+      "sos_com_musculoskeletal_pain",
+      "sos_com_ra",
+      "sos_com_ms"
+    ),
+    label = c(
+      "Prostate hyperplasia",
+      "Diabetic neuropathy",
+      "Neuropathic pain",
+      "Gout",
+      "Musculoskeletal pain",
+      "Rheumatoid arthritis",
+      "Multiple sclerosis"
+    )
+  )
+)

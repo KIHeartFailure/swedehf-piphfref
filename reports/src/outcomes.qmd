@@ -3,6 +3,8 @@
 #| cache: true
 #| cache.comments: false
 
+vars_crr <- names(mice::complete(imprsdata, 1))
+modvars_crr <- vars_crr[str_detect(vars_crr, paste0(paste0(modvars, "_cr_"), collapse = "|"))]
 coxvars <- modvars
 coxvars[modvars %in% stratavars] <- paste0("strata(", coxvars[modvars %in% stratavars], ")")
 
@@ -106,19 +108,19 @@ outcomesfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventn
       )
 
       out[5, 2] <- "Adjusted SHR (95% CI), p-value"
-      # modvars_crr2 <- c(vars_crr[str_detect(vars_crr, paste0(xvar, "_cr_"))], modvars_crr)
-      # mod <- crr_mids(time, paste0(event, "_cr"), xvars = modvars_crr2, impdata)
-      # mod <- summary(pool(mod))
-      #
-      # out[5, 3:4] <- c(
-      #   "ref",
-      #   paste0(
-      #     fn(exp(mod$estimate[1:(nlevs - 1)]), dig = 2),
-      #     " (", fn(exp(mod$estimate[1:(nlevs - 1)] - global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2),
-      #     "-", fn(exp(mod$estimate[1:(nlevs - 1)] + global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2), "), ",
-      #     fn(mod$p.value[1:(nlevs - 1)], dig = 3, p = TRUE)
-      #   )
-      # )
+      modvars_crr2 <- c(vars_crr[str_detect(vars_crr, paste0(xvar, "_cr_"))], modvars_crr)
+      mod <- crr_mids(time, paste0(event, "_cr"), xvars = modvars_crr2, impdata)
+      mod <- summary(pool(mod))
+
+      out[5, 3:4] <- c(
+        "ref",
+        paste0(
+          fn(exp(mod$estimate[1:(nlevs - 1)]), dig = 2),
+          " (", fn(exp(mod$estimate[1:(nlevs - 1)] - global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2),
+          "-", fn(exp(mod$estimate[1:(nlevs - 1)] + global_z05 * mod$std.error[1:(nlevs - 1)]), dig = 2), "), ",
+          fn(mod$p.value[1:(nlevs - 1)], dig = 3, p = TRUE)
+        )
+      )
       ## 2 row - crude regression
       out[6, 2] <- "Crude HR (95% CI), p-value (PIPHFrEF crossover)"
       mod <- summary(coxph(formula(paste0("Surv(start_outtime, stop_outtime, ", event, "== 'Yes') ~ ", xvar)),
@@ -347,7 +349,6 @@ out6 <- outcomesfunc(
   rep = outvars$rep[6],
   xvar = "pip_ex2_cat"
 )
-
 
 outall <- rbind(out1, out2, out3, out4, out5, out6)
 

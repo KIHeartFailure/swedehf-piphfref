@@ -165,7 +165,8 @@ basetabfunc <- function(pipvar, vars, pipvarsmis) {
       # small fixes
       Variable = str_replace_all(Variable, fixed("Disposable income (100 SEK)"), "Income"),
       No = if_else(!is.na(var_tmp) & str_detect(var_tmp, paste0(pipvarsmis, "|npip")), "-", No),
-      No = if_else(!is.na(level) & level == "Previous use only in last 4 months", "-", No)
+      No = if_else(!is.na(level) & level == "Previous use only in last 4 months", "-", No),
+      Yes = if_else(!is.na(level) & level == "No previous use in last 2 years", "-", Yes)
     )
 
   cn <- c("Variable", c("Missing (%)", global_piplabs, "p-value"))

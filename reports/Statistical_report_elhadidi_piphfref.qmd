@@ -1,6 +1,5 @@
 ---
 title: "Statistical report: Assessing Inappropriate Prescribing Practices in Heart Failure with Reduced Ejection Fraction"
-subtitle: "Draft"
 date: "`r Sys.Date()`"
 cover: static/ki_logo_vert_rgb.png
 editor: source
@@ -82,7 +81,7 @@ Swedish personal identity number (PIN)[@pin]:
 
 - The National Patient Register (The National Board of Health and Welfare) for 
 additional comorbidities and the hospitalization outcomes
-- The Cause of Death Register (The National Board of Health and Welfare) for outcomes 
+- The Cause of Death Register[@dors] (The National Board of Health and Welfare) for outcomes 
 death
 - The National Prescribed Drug Register (The National Board of Health and Welfare) for the PIPHFrEF medications
 - Longitudinal integrated database for health insurance and labour market studies (LISA)[@lisa] and the Register of the Total Population (Statistics Sweden) for 
@@ -90,7 +89,7 @@ socio-economic factors
 
 ## Acknowledgments
 
-Please include "We thank all staff members at care units reporting into the SwedeHF registry for their contribution." 
+Include "We thank all staff members at care units reporting into the SwedeHF registry for their contribution." 
 in the Acknowledgements of any resulting articles. 
 
 ## Ethics and Informed consent
@@ -106,7 +105,7 @@ Individual consent was not required, but patients were informed of entry into Sw
 #| label: tbl-flow
 #| tbl-cap: Information for flowchart
 default_kable(flow, scale_down = T) %>%
-  row_spec(c(1, 10, 19, 36, 37), bold = T)
+  row_spec(c(1, 10), bold = T)
 ```
 
 First patient in: `r min(rsdata$shf_indexdtm)` and last patient in: `r max(rsdata$shf_indexdtm)`.  
@@ -119,10 +118,13 @@ Information on data sources, definitions etc. are found https://kiheartfailure.g
 
 ### PIPHFrEF
 
-The PIPHFrEFs are defined as dispensed prescription of `r paste0(pipvars$label, collapse = ", ")`
-120 days prior up until 14 days after index. Therefore a blanking period of 14 days was introduced (and patients who died within 14 days of index were excluded).
+The PIPHFrEFs are defined as a dispensed prescription of `r paste0(pipvars$label, collapse = ", ")`
+120 days prior up until 14 days after index. In order to avoid immortality bias, 
+where patients who died within 14 days from index did not have the same possibility to collect the medication, 
+a blanking period of 14 days was therefore 
+introduced (and patients who died within 14 days of index were excluded).
 
-Two consistency analyses were performed excluding:
+Since a few PIPHFrEFs were large and could therefore be driving the results 2 consistency analyses were performed excluding:
 
 1) the largest PIPHFrEF, `r pipvars %>% filter(ex1) %>% pull(label)` 
 2) the 2 largest PIPHFrEFs, `r paste0(pipvars %>% filter(ex2) %>% pull(label), collapse = " and ")`
@@ -153,12 +155,12 @@ differences between groups with the Mann-Whitney U test.
 
 The association between baseline characteristics and PIPHFrEF was evaluated using a multivariable logistic regression 
 including the variables indicated in @tbl-base (all shown in @fig-predictors). The variables were selected based on clinical relevance 
-and, among others, where possible, contained the indications for the respective PIPHFrEFs. 
+and, if available and numbers allowed, also contained the indications for the respective PIPHFrEFs. 
 
 ### Assumptions
 
 Possible outliers were evaluated using Cook's distance and multicollinearity was 
-evaluated using the Variance Inflation Factor (VIF) XXX. TO BE CHECKED. 
+evaluated using the Variance Inflation Factor (VIF). No action was deemed necessary. 
 
 ## Association between outcomes and PIPHFrEF
 
@@ -171,19 +173,18 @@ The following outcomes are considered:
 - `r paste0(outvars$name[5], " (", outvars$shortname[5], ")")`
 - `r paste0(outvars$name[6], " (", outvars$shortname[6], ")")`
 
-Time to first events were presented with cumulative incidence curves (CIC) and 
-the mean cumulative function (MCF) was used to depict the recurrent events by PIPHFrEF status. 
+Time to first events were presented with cumulative incidence curves and 
+the mean cumulative function was used to depict the recurrent events by PIPHFrEF status. 
 
 Crude and adjusted analyses were performed where adjustment was performed for 
 variables indicated in @tbl-base. The variables were selected based on clinical relevance 
-and, among others, where possible due to small numbers for some, contained the indications for the respective PIPHFrEFs. 
+and, if available and numbers allowed, also contained the indications for the respective PIPHFrEFs. 
 
 Cox proportional hazards regressions were used to model the time to first event. 
 For the primary outcome two consistency analysis were performed, 
-partly modelling the outcome using a sub-distributional hazards model[@fg] where death 
+1. partly modelling the outcome using a sub-distributional hazards model[@fg] where death 
 from other causes were treated as a competing events and 
-partly including PIPHFrEF as a time-dependent variable in the model taking into account possible crossover.
-
+2. partly including PIPHFrEF as a time-dependent variable in the model taking into account possible crossover. 
 Crossover was defined as a dispensed prescription of any of the PIPHFrEFs or if 120 days passed without 
 a dispensed prescription. A patients can pass between PIPHFrEFs status any number of times. 
 
@@ -201,14 +202,13 @@ respective variable for the primary outcome and presented in a Forest plot.
 ### Assumptions
 
 The proportional hazards assumption was investigated using the scaled Schoenfeld 
-residuals for the primary outcome leading to that location was stratified for in the models. 
-Possible outliers were visually inspected by plotting the dfbetas. TO BE CHECKED. 
+residuals for the primary outcome leading to that `r paste0(stratavars, collapse = ", ")` was stratified for in the models. 
+Possible outliers were visually inspected by plotting the dfbetas. 
 
 ### Residual confounding
 
-In order to assess how robust the association between PIPHFrEF and the primary outcome is  
-to residual confounding the E-value was calculated[@evalue] [@evalue2]. The HR used is from the adjusted models. 
-Approximate conversions of the HR to RR are applied, assuming a non-rare outcome. 
+In order to assess how robust the association between PIPHFrEF and the primary outcome is 
+to residual confounding the E-value was calculated[@evalue] [@evalue2]. Approximate conversions of the HR to RR are applied, assuming a non-rare outcome. 
 The E-value is interpreted as the minimum Risk Ratio 
 that an unmeasured confounder would need to have with both PIPHFrEF and 
 the outcome, conditional on the variables currently adjusted 
@@ -219,16 +219,16 @@ for in the model, to fully eliminate the association between PIPHFrEF and the ou
 ```{r}
 med <- rsdata %>%
   summarise(
-    med = fn(median(shf_age), dig = 1),
-    q1 = fn(quantile(shf_age, probs = 0.25), dig = 1),
-    q3 = fn(quantile(shf_age, probs = 0.75), dig = 1)
+    med = fn(median(shf_age), dig = 0),
+    q1 = fn(quantile(shf_age, probs = 0.25), dig = 0),
+    q3 = fn(quantile(shf_age, probs = 0.75), dig = 0)
   ) %>%
   mutate(out = paste0(med, " (", q1, "-", q3, ")")) %>%
   pull(out)
 
 percfem <- rsdata %>%
   count(shf_sex) %>%
-  mutate(perc = fn(n / sum(n) * 100, 1)) %>%
+  mutate(perc = fn(n / sum(n) * 100, 0)) %>%
   filter(shf_sex == "Female") %>%
   pull(perc)
 ```
@@ -250,9 +250,9 @@ The median (q1-q3) age is `r med` and `r percfem`% females.
 ```{r}
 medsurv <- rsdata %>%
   summarise(
-    med = fn(median(sos_outtime_death / 365.25), dig = 1),
-    min = fn(min(sos_outtime_death / 365.25), dig = 1),
-    max = fn(max(sos_outtime_death / 365.25), dig = 1)
+    med = fn(median(sos_outtime_death / 365.25 * 12), dig = 0),
+    min = fn(min(sos_outtime_death / 365.25 * 12), dig = 0),
+    max = fn(max(sos_outtime_death / 365.25 * 12), dig = 0)
   ) %>%
   mutate(out = paste0(med, " (", min, "-", max, ")")) %>%
   pull(out)
@@ -263,11 +263,15 @@ sumsurv <- rsdata %>%
 ```
 
 The median (min-max) follow-up is 
-`r medsurv` years for a total of `r sumsurv` patient-years of follow-up.
+`r medsurv` months for a total of `r sumsurv` patient-years of follow-up.
+
+{{< include src/outcomes.qmd >}}
+
+\clearpage
 
 {{< include src/km_figs.qmd >}}
 
-{{< include src/outcomes.qmd >}}
+\clearpage
 
 ### Association between outcomes and PIPHFrEF - Subgroups
 
@@ -281,20 +285,19 @@ The median (min-max) follow-up is
 
 # Reproducibility
 
+## R code
+
+The R code for all data handling and statistical analyses are found: 
+
+https://github.com/KIHeartFailure/swedehf-piphfref. On publication the repository will be made public so as to 
+link to it from the resulting article for increased transparency and code sharing.
+No data or output is stored in the repository. 
+
 ## R session information {#sessioninfo}
 
 ```{r sessinfo}
 sessionInfo()
 ```
-
-## R code
-
-The R code for all data handling and statistical analyses are found: 
-
-https://github.com/KIHeartFailure/swedehf-piphfref. On publication
-the repository will be made public so as to 
-link to it from the resulting article for increased transparency and code sharing.
-No data or output is stored in the repository. 
 
 # References
 

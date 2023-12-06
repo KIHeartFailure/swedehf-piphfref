@@ -49,7 +49,7 @@ rsdatarep <- rsdatarep %>%
 
 extrarsdatarep <- rsdatarep %>%
   group_by(lopnr) %>%
-  arrange(shf_indexdtm14) %>%
+  arrange(sos_outtime) %>%
   slice(n()) %>%
   ungroup() %>%
   filter(sos_out_hosphf == 1) %>%

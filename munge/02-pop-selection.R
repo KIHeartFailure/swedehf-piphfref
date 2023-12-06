@@ -17,7 +17,7 @@ rsdata <- rsdata %>%
 flow <- rbind(flow, c("Include posts with EF < 40", nrow(rsdata)))
 
 rsdata <- rsdata %>%
-  filter(shf_indexdtm <= ymd("2020-12-01"))
+  filter(shf_indexdtm <= ymd("2020-12-31"))
 flow <- rbind(flow, c("Exclude posts without 1 years potential follow-up (included after 2020-12-31)", nrow(rsdata)))
 
 rsdata <- rsdata %>%
@@ -26,7 +26,7 @@ flow <- rbind(flow, c("Exclude posts with index date < 2005-11-01 (start of NPDR
 
 rsdata <- rsdata %>%
   filter(sos_outtime_death > 14)
-flow <- rbind(flow, c("Exclude posts with <= 14 days follow-up (in order to avoid immortal time bias due to prescriptions up untill 14 days after index)", nrow(rsdata)))
+flow <- rbind(flow, c("Exclude posts with <= 14 days follow-up (to avoid immortal time bias since search for prescriptions up untill 14 days after index)", nrow(rsdata)))
 
 rsdata <- rsdata %>%
   group_by(lopnr) %>%

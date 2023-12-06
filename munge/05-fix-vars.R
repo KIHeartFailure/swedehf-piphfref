@@ -51,11 +51,12 @@ rsdata <- rsdata %>%
       ),
       levels = 1:5, labels = c("Previous use 4 months-2 years", "Previous use 4 months-1 year", "Previous use 1-2 years", "Previous use only in last 4 months", "No previous use in last 2 years")
     ),
+    shf_ef = droplevels(shf_ef),
     shf_indexyear_cat = factor(case_when(
       shf_indexyear <= 2010 ~ "2005-2010",
       shf_indexyear <= 2015 ~ "2011-2015",
       shf_indexyear <= 2018 ~ "2016-2018",
-      shf_indexyear <= 2021 ~ "2019-2021"
+      shf_indexyear <= 2021 ~ "2019-2020"
     )),
     # Outcomes
     shf_indexdtm14 = shf_indexdtm + 14,
@@ -72,9 +73,7 @@ rsdata <- rsdata %>%
     ),
     sos_out_deathhosphf = factor(if_else(sos_out_death == "Yes" | sos_out_hosphf == "Yes", 1, 0), levels = 0:1, labels = c("No", "Yes")),
     # comp risk outcomes
-    sos_out_deathcv_cr = create_crevent(sos_out_deathcv, sos_out_death, eventvalues = c("Yes", "Yes")),
     sos_out_deathhf_cr = create_crevent(sos_out_deathhf, sos_out_death, eventvalues = c("Yes", "Yes")),
-    sos_out_hosphf_cr = create_crevent(sos_out_hosphf, sos_out_death, eventvalues = c("Yes", "Yes"))
   ) %>%
   select(-shf_bmiimp, -shf_bmiimp_cat)
 

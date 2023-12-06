@@ -6,7 +6,7 @@ na <- basehaz(coxph(Surv(sos_outtime_death, sos_out_deathhf == "Yes") ~ 1,
 ))
 
 rsdatauseforimp <- left_join(rsdata, na, by = c("sos_outtime_death" = "time")) %>%
-  select(lopnr, shf_indexdtm, !!!syms(outvars$var), !!!syms(outvars$time), !!!syms(modvars), contains("pip"))
+  select(lopnr, shf_indexdtm, contains(outvars$var), !!!syms(outvars$time), !!!syms(modvars), contains("pip"))
 
 noimpvars <- names(rsdatauseforimp)[!names(rsdatauseforimp) %in% modvars]
 

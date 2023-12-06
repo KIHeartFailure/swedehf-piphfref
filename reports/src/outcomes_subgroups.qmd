@@ -132,7 +132,7 @@ size_use <- 10
 p <- ggplot(outcomessub, aes(x = hr, y = order, color = cols)) +
   # Add dot plot and error bars
   geom_errorbar(aes(xmin = lci, xmax = uci), width = 0.5) +
-  geom_point(size = 1.5) +
+  geom_point(size = 1.5, shape = 15) +
   # Add a reference dashed line at 1
   geom_vline(xintercept = 1, linetype = "longdash") +
   scale_color_brewer(palette = "Set1") +

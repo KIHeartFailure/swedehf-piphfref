@@ -43,7 +43,7 @@ predictorsfunc <- function(pipvar, xaxis = c(0.6, 0.8, 1, 2, 3, 4)) {
       var = case_when(
         var == "shf_indexyear_cat2011-2015" ~ "Year 2011-2015 vs 2005-2010",
         var == "shf_indexyear_cat2016-2018" ~ "Year 2016-2018 vs 2005-2010",
-        var == "shf_indexyear_cat2019-2021" ~ "Year 2019-2021 vs 2005-2010",
+        var == "shf_indexyear_cat2019-2020" ~ "Year 2019-2020 vs 2005-2010",
         var == "shf_sexMale" ~ "Male vs Female",
         var == "shf_age_cat>=75" ~ "Age (years) >=75 vs < 75",
         var == "shf_locationIn-patient" ~ "In-patient vs Out-patient",
@@ -66,11 +66,6 @@ predictorsfunc <- function(pipvar, xaxis = c(0.6, 0.8, 1, 2, 3, 4)) {
         var == "scb_educationUniversity" ~ "University vs Compulsory school",
         var == "scb_dispincome_cat3rd tertile within year" ~ "Income 3rd tertile vs 1st tertile",
         var == "scb_dispincome_cat2nd tertile within year" ~ "Income 2nd tertile vs 1st tertile",
-        var == "sos_com_autoimmune" ~ "Auto-immune disease",
-        var == "sos_com_musculoskeletal_pain" ~ "Musculoskeletal pain",
-        var == "sos_com_gout" ~ "Gout",
-        var == "sos_com_diabetic_neuropathy" ~ "Diabetic neuropathy",
-        var == "sos_com_prostate_hyperplasia_hypertrophy" ~ "Prostate hyperplasia/trophy",
         TRUE ~ var
       ),
       var = str_replace_all(var, ">=", "\u2265"),
@@ -85,7 +80,7 @@ predictorsfunc <- function(pipvar, xaxis = c(0.6, 0.8, 1, 2, 3, 4)) {
   p <- ggplot(logregout, aes(x = or, y = var2, color = cols)) +
     # Add dot plot and error bars
     geom_errorbar(aes(xmin = lci, xmax = uci), width = 0.2) +
-    geom_point(size = 1) +
+    geom_point(size = 1, shape = 15) +
     # Add a reference dashed line at 1
     geom_vline(xintercept = 1, linetype = "longdash") +
     scale_color_brewer(palette = "Set1") +
@@ -164,5 +159,5 @@ predictorsfunc("pip_ex1_cat", xaxis = c(0.6, 0.8, 1, 2, 3, 4, 6))
 #| fig-width: 7
 #| fig-height: 9
 
-predictorsfunc("pip_ex2_cat")
+predictorsfunc("pip_ex2_cat", xaxis = c(0.6, 0.8, 1, 2, 3))
 ```
