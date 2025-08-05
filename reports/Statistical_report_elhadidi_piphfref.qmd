@@ -252,9 +252,11 @@ medsurv <- rsdata %>%
   summarise(
     med = fn(median(sos_outtime_death / 365.25 * 12), dig = 0),
     min = fn(min(sos_outtime_death / 365.25 * 12), dig = 0),
-    max = fn(max(sos_outtime_death / 365.25 * 12), dig = 0)
+    max = fn(max(sos_outtime_death / 365.25 * 12), dig = 0),
+    q1 = fn(quantile(sos_outtime_death / 365.25 * 12, probs = 0.25), dig = 0),
+    q3 = fn(quantile(sos_outtime_death / 365.25 * 12, probs = 0.75), dig = 0)
   ) %>%
-  mutate(out = paste0(med, " (", min, "-", max, ")")) %>%
+  mutate(out = paste0(med, " (", min, ", ", q1, ", ", q3, ", ", max, ")")) %>%
   pull(out)
 
 sumsurv <- rsdata %>%
@@ -262,7 +264,7 @@ sumsurv <- rsdata %>%
   pull(sumpy)
 ```
 
-The median (min-max) follow-up is 
+The median (min, q1, q3, max) follow-up is 
 `r medsurv` months for a total of `r sumsurv` patient-years of follow-up.
 
 {{< include src/outcomes.qmd >}}
