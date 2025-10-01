@@ -189,7 +189,7 @@ kmfunc <- function(data = rsdata, impdata = imprsdata, repdata = rsdatarep, time
 #| cache.comments: false
 #| dependson: kmfunc
 #| fig-cap: "Cumulative incidence/Mean cumulative function"
-#| fig-subcap: !expr outvars$name
+#| fig-subcap: [HF death, CV death, All-cause death, Composite first HF hospitalization and all-cause death, First HF hospitalization, Total HF hospitalization]
 #| layout-ncol: 2
 #| layout-nrow: 3
 

@@ -1,4 +1,4 @@
-load(here(shfdbpath, "data", datadate, "lmswedehf.RData"))
+load(here(shfdbpath, "data", datadate, "20221012/lmswedehf.RData"))
 lmswedehf <- left_join(
   rsdata %>%
     select(lopnr, shf_indexdtm),

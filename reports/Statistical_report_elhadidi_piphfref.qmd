@@ -271,6 +271,10 @@ The median (min, q1, q3, max) follow-up is
 
 \clearpage
 
+{{< include src/outcomes_pip4.qmd >}}
+
+\clearpage
+
 {{< include src/km_figs.qmd >}}
 
 \clearpage

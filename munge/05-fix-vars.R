@@ -16,6 +16,7 @@ rsdata <- rsdata %>%
   ) %>%
   mutate(
     pip_cat = factor(if_else(npip == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
+    pip_cat4 = factor(if_else(npip > 3, 3, npip), levels = 0:3, labels = c("0", "1", "2", "3+")),
     pip_ex1_cat = factor(if_else(npip_ex1 == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
     pip_ex2_cat = factor(if_else(npip_ex2 == 0, 0, 1), levels = 0:1, labels = c("No", "Yes")),
     prev_pip = factor(
