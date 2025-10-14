@@ -172,6 +172,7 @@ The following outcomes are considered:
 - `r paste0(outvars$name[4], " (", outvars$shortname[4], ")")`
 - `r paste0(outvars$name[5], " (", outvars$shortname[5], ")")`
 - `r paste0(outvars$name[6], " (", outvars$shortname[6], ")")`
+- `r paste0(outvars$name[6], " (", outvars$shortname[7], ")")`
 
 Time to first events were presented with cumulative incidence curves and 
 the mean cumulative function was used to depict the recurrent events by PIPHFrEF status. 

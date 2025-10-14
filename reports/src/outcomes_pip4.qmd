@@ -159,8 +159,14 @@ out6 <- outcomesp4func(
   eventname = outvars$name[6],
   rep = outvars$rep[6]
 )
+out7 <- outcomesp4func(
+  time = outvars$time[7],
+  event = outvars$var[7],
+  eventname = outvars$name[7],
+  rep = outvars$rep[7]
+)
 
-outall <- rbind(out1, out2, out3, out4, out5, out6)
+outall <- rbind(out1, out2, out3, out4, out5, out6, out7)
 
 make_one_xlsxsheet(outall)
 

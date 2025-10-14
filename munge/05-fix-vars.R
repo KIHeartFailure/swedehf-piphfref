@@ -73,6 +73,7 @@ rsdata <- rsdata %>%
       levels = 0:1, labels = c("No", "Yes")
     ),
     sos_out_deathhosphf = factor(if_else(sos_out_death == "Yes" | sos_out_hosphf == "Yes", 1, 0), levels = 0:1, labels = c("No", "Yes")),
+    sos_out_deathcvhosphf = factor(if_else(sos_out_deathcv == "Yes" | sos_out_hosphf == "Yes", 1, 0), levels = 0:1, labels = c("No", "Yes")),
     # comp risk outcomes
     sos_out_deathhf_cr = create_crevent(sos_out_deathhf, sos_out_death, eventvalues = c("Yes", "Yes")),
   ) %>%

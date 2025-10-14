@@ -189,9 +189,9 @@ kmfunc <- function(data = rsdata, impdata = imprsdata, repdata = rsdatarep, time
 #| cache.comments: false
 #| dependson: kmfunc
 #| fig-cap: "Cumulative incidence/Mean cumulative function"
-#| fig-subcap: [HF death, CV death, All-cause death, Composite first HF hospitalization and all-cause death, First HF hospitalization, Total HF hospitalization]
+#| fig-subcap: [HF death, CV death, All-cause death, Composite first HF hospitalization and all-cause death, Composite first HF hospitalization and CV death, First HF hospitalization, Total HF hospitalization]
 #| layout-ncol: 2
-#| layout-nrow: 3
+#| layout-nrow: 7
 
 kmfunc(
   time = outvars$time[1],
@@ -228,7 +228,13 @@ kmfunc(
   time = outvars$time[6],
   event = outvars$var[6],
   eventname = outvars$shortname[6],
-  rep = outvars$rep[6],
+  rep = outvars$rep[6]
+)
+kmfunc(
+  time = outvars$time[7],
+  event = outvars$var[7],
+  eventname = outvars$shortname[7],
+  rep = outvars$rep[7],
   labposadj = c(0.2, -0.1)
 )
 ```

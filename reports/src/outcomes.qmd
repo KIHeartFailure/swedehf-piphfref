@@ -194,13 +194,15 @@ outcomesfunc <- function(data = rsdata, impdata = imprsdata, time, event, eventn
 #| cache.comments: false
 #| dependson: outcomesfunc
 #| tbl-cap: "Association between outcomes and PiPHFrEF"
+#| tbl-pos: "H"
 
 out1 <- outcomesfunc(
   time = outvars$time[1],
   event = outvars$var[1],
   eventname = outvars$name[1],
   rep = outvars$rep[1],
-  primary = outvars$primary[1]
+  #primary = outvars$primary[1]
+  primary = F
 )
 out2 <- outcomesfunc(
   time = outvars$time[2],
@@ -232,8 +234,14 @@ out6 <- outcomesfunc(
   eventname = outvars$name[6],
   rep = outvars$rep[6]
 )
+out7 <- outcomesfunc(
+  time = outvars$time[7],
+  event = outvars$var[7],
+  eventname = outvars$name[7],
+  rep = outvars$rep[7]
+)
 
-outall <- rbind(out1, out2, out3, out4, out5, out6)
+outall <- rbind(out1, out2, out3, out4, out5, out6, out7)
 
 make_one_xlsxsheet(outall)
 
@@ -246,6 +254,7 @@ default_kable(outall)
 #| cache.comments: false
 #| dependson: outcomesfunc
 #| tbl-cap: "Association between outcomes and PiPHFrEF excluding Neuroleptics"
+#| tbl-pos: "H"
 
 out1 <- outcomesfunc(
   time = outvars$time[1],
@@ -290,9 +299,15 @@ out6 <- outcomesfunc(
   rep = outvars$rep[6],
   xvar = "pip_ex1_cat"
 )
+out7 <- outcomesfunc(
+  time = outvars$time[7],
+  event = outvars$var[7],
+  eventname = outvars$name[7],
+  rep = outvars$rep[7],
+  xvar = "pip_ex1_cat"
+)
 
-
-outall <- rbind(out1, out2, out3, out4, out5, out6)
+outall <- rbind(out1, out2, out3, out4, out5, out6, out7)
 
 make_one_xlsxsheet(outall)
 
@@ -305,6 +320,7 @@ default_kable(outall)
 #| cache.comments: false
 #| dependson: outcomesfunc
 #| tbl-cap: "Association between outcomes and PiPHFrEF excluding Neuroleptics and Systematic steroids"
+#| tbl-pos: "H"
 
 out1 <- outcomesfunc(
   time = outvars$time[1],
@@ -349,8 +365,15 @@ out6 <- outcomesfunc(
   rep = outvars$rep[6],
   xvar = "pip_ex2_cat"
 )
+out7 <- outcomesfunc(
+  time = outvars$time[7],
+  event = outvars$var[7],
+  eventname = outvars$name[7],
+  rep = outvars$rep[7],
+  xvar = "pip_ex2_cat"
+)
 
-outall <- rbind(out1, out2, out3, out4, out5, out6)
+outall <- rbind(out1, out2, out3, out4, out5, out6, out7)
 
 make_one_xlsxsheet(outall)
 

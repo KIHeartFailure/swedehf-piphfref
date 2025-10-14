@@ -155,14 +155,14 @@ modvars <- tabvars[!(tabvars %in% tabvars_not_in_mod)]
 stratavars <- "shf_location"
 
 outvars <- tibble(
-  var = c("sos_out_hosphf", "sos_out_nohosphf", "sos_out_deathhosphf", "sos_out_deathhf", "sos_out_deathcv", "sos_out_death"),
-  time = c("sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_death", "sos_outtime_death"),
-  shortname = c("HFH", "HFH", "HFH/ACD", "HFD", "CVD", "ACD"),
-  name = c("First HF hospitalization", "Total HF hospitalization", "Composite first HF hospitalization and all-cause death", "HF death", "CV death", "All-cause death"),
-  composite = c(F, F, T, F, F, F),
-  rep = c(F, T, F, F, F, F),
-  primary = c(F, F, F, T, F, F),
-  order = c(5, 6, 4, 1, 2, 3)
+  var = c("sos_out_hosphf", "sos_out_nohosphf", "sos_out_deathhosphf", "sos_out_deathcvhosphf", "sos_out_deathhf", "sos_out_deathcv", "sos_out_death"),
+  time = c("sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_hosphf", "sos_outtime_hosphf", "sos_outtime_death", "sos_outtime_death", "sos_outtime_death"),
+  shortname = c("HFH", "HFH", "HFH/ACD", "HFH/CVD", "HFD", "CVD", "ACD"),
+  name = c("First HF hospitalization", "Total HF hospitalization", "Composite first HF hospitalization and all-cause death", "Composite first HF hospitalization and CV death", "HF death", "CV death", "All-cause death"),
+  composite = c(F, F, T, T, F, F, F),
+  rep = c(F, T, F, F, F, F, F),
+  primary = c(F, F, F, F, T, F, F),
+  order = c(6, 7, 4, 5, 1, 2, 3)
 ) %>%
   arrange(order)
 
